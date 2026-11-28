@@ -1,0 +1,15 @@
+{
+  "instrucciones": "Cada entrada se carga como archivo JSON independiente. Reemplaza los valores de ejemplo con evidencia autorizada. Cita las referencias perdurables en el expediente de campo. Una celda null indica ausencia de marca. Las series diarias incluyen ceros documentados. Usa solo una métrica de condición y sentido creciente por cohorte. Reserva el período posterior antes de analizarlo. Todos los SKU comparten moneda. opening es el saldo al corte, libre de pedidos en tránsito. lot es el múltiplo de reposición, leadDays días calendario. Una unidad de stock y costo por unidad homogéneos por SKU.",
+  "entrenamiento": {
+    "project":"tmf-panama","trainingStart":"2026-03-01","demandHistoryStart":"2026-03-30","cutoff":"2026-03-31","horizonHours":50,"currency":"USD",
+    "condition":[{"id":"episodio-1","asset":"EQ-A","at":"2026-03-01","closed":"2026-03-10","meter":100,"condition":5,"observedThrough":155,"failureMeter":130,"intervalRemaining":70},{"id":"episodio-2","asset":"EQ-B","at":"2026-03-01","closed":"2026-03-10","meter":100,"condition":1,"observedThrough":155,"failureMeter":null,"intervalRemaining":15}],
+    "stock":[{"sku":"SKU-A","opening":10,"reorderPoint":2,"lot":4,"leadDays":1,"unitCost":10,"history":[2,1]}]
+  },
+  "periodo_reservado": {
+    "project":"tmf-panama","from":"2026-04-01","through":"2026-06-30","condition":[{"id":"episodio-3","asset":"EQ-A","at":"2026-04-01","closed":"2026-04-10","meter":200,"condition":5,"observedThrough":255,"failureMeter":225,"intervalRemaining":60}],
+    "stock":[{"sku":"SKU-A","demand":"Usa un arreglo de 91 cantidades diarias para este trimestre."}]
+  },
+  "inspecciones": {
+    "project":"tmf-panama","pages":[{"pageId":"folio/página","sha256":"Huella SHA-256 de la imagen de origen","readerA":"ID de primer lector","readerB":"ID de segundo lector","correctionSeconds":10,"cells":[{"key":"item-id","detected":"Pasa","humanA":"Pasa","humanB":"Pasa"}]}]
+  }
+}

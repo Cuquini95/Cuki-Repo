@@ -1,0 +1,2156 @@
+diff --git a/package.json b/package.json
+index 2d699b4..0ed15ca 100644
+--- a/package.json
++++ b/package.json
+@@ -8,0 +9 @@
++    "build:capture": "esbuild src/services/captureOperations.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=supabase/functions/fleet-capture/operations.js && esbuild src/offline/inspectionEditor.ts --bundle --format=iife --platform=browser --target=es2022 --outfile=public/inspection-editor.js",
+diff --git a/public/inspection-offline-sw.js b/public/inspection-offline-sw.js
+index 32deb47..cf244d5 100644
+--- a/public/inspection-offline-sw.js
++++ b/public/inspection-offline-sw.js
+@@ -1 +1 @@
+-const cacheName = 'vektor-inspection-editor-v3';
++const cacheName = 'vektor-inspection-editor-v4';
+@@ -5 +5 @@ self.addEventListener('install', event => event.waitUntil(
+-  caches.open(cacheName).then(cache => cache.addAll([editor, logo])).then(() => self.skipWaiting())
++  caches.open(cacheName).then(cache => cache.addAll([editor, logo, '/inspection-editor.js'])).then(() => self.skipWaiting())
+@@ -8 +8 @@ self.addEventListener('activate', event => event.waitUntil(
+-  Promise.all(['vektor-inspection-editor-v1', 'vektor-inspection-editor-v2'].map(key => caches.delete(key))).then(() => self.clients.claim())
++  Promise.all(['vektor-inspection-editor-v1', 'vektor-inspection-editor-v2','vektor-inspection-editor-v3'].map(key => caches.delete(key))).then(() => self.clients.claim())
+@@ -13 +13 @@ self.addEventListener('fetch', event => {
+-  if (url.pathname === logo || event.request.mode === 'navigate') {
++  if (url.pathname === logo || url.pathname === '/inspection-editor.js' || event.request.mode === 'navigate') {
+@@ -16 +16 @@ self.addEventListener('fetch', event => {
+-      return await cache.match(url.pathname === logo ? logo : editor) || Response.error();
++      return await cache.match(event.request.mode === 'navigate' ? editor : url.pathname) || Response.error();
+diff --git a/public/inspection-offline.html b/public/inspection-offline.html
+index ebe22a2..b46c498 100644
+--- a/public/inspection-offline.html
++++ b/public/inspection-offline.html
+@@ -2 +2 @@
+-<style>body{font:16px system-ui;color:#03204a;background:#edf5fa;margin:0}main{max-width:34rem;margin:5vh auto;background:white;padding:1.5rem}h1{font-size:1.4rem}button,textarea,select{font:inherit;padding:.55rem}textarea,select{width:100%;max-width:100%;box-sizing:border-box}img{max-height:8rem;max-width:100%}button{color:white;background:#155d93;border:0;border-radius:.4rem;margin-top:.7rem}</style>
++<style>body{font:16px system-ui;color:#03204a;background:#edf5fa;margin:0}main{max-width:34rem;margin:5vh auto;background:white;padding:1.5rem}h1{font-size:1.4rem}button,textarea,select{font:inherit;padding:.55rem}textarea,select{width:100%;max-width:100%;box-sizing:border-box}img{max-height:8rem;max-width:100%}label{display:block;margin:.75rem 0}input{font:inherit;max-width:100%}button{color:white;background:#155d93;border:0;border-radius:.4rem;margin-top:.7rem}</style>
+@@ -4 +4,8 @@
+-<label>Equipo <select id="assets"></select></label><p id="shift"></p><div id="answers"></div><p><label>Notas<textarea id="notes"></textarea></label></p><div id="photos"></div></section><button id="retry">Volver a conectar</button></main>
++<label>Equipo <select id="assets"></select></label><p id="shift"></p><div id="answers"></div><p><label>Notas<textarea id="notes"></textarea></label></p><div id="photos"></div></section><button id="retry">Volver a conectar</button><form hidden id="field-capture"><h2>Nueva inspección</h2>
++<label>Equipo<select id="field-asset" required></select></label><label>Formulario<select id="field-form" required></select></label>
++<label>Inspector<select id="field-operator" required></select></label><label>Horómetro (h)<input id="field-hours" type="number" min="0" step="any"></label>
++<label>Odómetro (km)<input id="field-distance" type="number" min="0" step="any"></label>
++<label>Hoja del checklist<input id="field-photo" type="file" accept="image/*"></label><div id="field-photos"></div><div id="field-answers"></div>
++<label>Notas<textarea id="field-notes"></textarea></label><label>Firma del inspector<input id="field-signature" required></label>
++<label><input type="checkbox" id="field-reviewed" required> Revisé las hojas y los resultados</label><button id="field-send">Guardar envío sin conexión</button></form>
++<p role="status" id="capture-status"></p></main><script src="/inspection-editor.js" defer></script>
+@@ -15 +22 @@ window.addEventListener('online',reconnect);
+- const prefix='inspection/tmf-panama/'+session.user.id+'/';
++ 
+@@ -17,0 +25,2 @@ window.addEventListener('online',reconnect);
++ const activeProject=await read('inspection-project/'+session.user.id)||'tmf-panama';
++ const prefix='inspection/'+activeProject+'/'+session.user.id+'/';
+diff --git a/src/components/NewExpenseForm.tsx b/src/components/NewExpenseForm.tsx
+index 0114eaa..55e4850 100644
+--- a/src/components/NewExpenseForm.tsx
++++ b/src/components/NewExpenseForm.tsx
+@@ -64,0 +65 @@ export const NewExpenseForm: React.FC<NewExpenseFormProps> = ({
++  const [serviceEntryId,setServiceEntryId] = useState('');
+@@ -101,0 +103 @@ export const NewExpenseForm: React.FC<NewExpenseFormProps> = ({
++      serviceEntryId: serviceEntryId || undefined,
+@@ -114,0 +117 @@ export const NewExpenseForm: React.FC<NewExpenseFormProps> = ({
++      setServiceEntryId('');
+@@ -201 +204 @@ export const NewExpenseForm: React.FC<NewExpenseFormProps> = ({
+-                  onChange={(e) => setVehicleId(e.target.value)}
++                  onChange={(e) => { setVehicleId(e.target.value);setServiceEntryId(''); }}
+@@ -234,0 +238,7 @@ export const NewExpenseForm: React.FC<NewExpenseFormProps> = ({
++            <label className="block font-medium text-slate-700">Servicio ya registrado que respalda esta factura u OC
++              <select className="mt-1 block w-full rounded border p-2" value={serviceEntryId} onChange={e=>setServiceEntryId(e.target.value)}>
++                <option value="">Gasto independiente</option>
++                {state.serviceEntries.filter(s=>s.vehicleId===vehicleId && !s.workOrderId && !state.expenses.some(e=>e.serviceEntryId===s.id)).map(s=>
++                  <option key={s.id} value={s.id}>{s.code} · {s.tasksSummary} · {formatCurrency(s.totalCost,state.settings.currency)}</option>)}
++              </select>
++            </label>
+diff --git a/src/components/NewVehicleForm.tsx b/src/components/NewVehicleForm.tsx
+index 32b374d..3489854 100644
+--- a/src/components/NewVehicleForm.tsx
++++ b/src/components/NewVehicleForm.tsx
+@@ -0,0 +1 @@
++import { GROUPS, VEHICLE_TYPES, PM_LEVELS } from '../utils/vehicleOptions';
+@@ -23,0 +25,2 @@ import { AXLE_LAYOUTS, equipmentGear } from '../utils/axleLayouts';
++import { vehicleMoneyInput } from '../utils/vehicleFinancials';
++import { vehicleRegistration } from '../utils/vehicleRegistration';
+@@ -32,22 +34,0 @@ interface NewVehicleFormProps {
+-const GROUPS: FleetGroup[] = [
+-  'TMF Panamá · Movimiento de Tierras',
+-  'Acarreo y Volquetes',
+-  'Taller y Soporte Técnico',
+-  'Supervisión HSE y Campo',
+-];
+-
+-const VEHICLE_TYPES: VehicleType[] = [
+-  'Excavadora',
+-  'Tractor / Buldócer',
+-  'Vibrocompactadora',
+-  'Camión Articulado',
+-  'Volquete 6x4',
+-  'Volquete 8x4',
+-  'Cargador Frontal',
+-  'Motoniveladora',
+-  'Tractocamión / Cabezal',
+-  'Cisterna de Diésel',
+-  'Criba Vibratoria',
+-  'Pickup 4x4',
+-];
+-
+@@ -55 +36 @@ const FUEL_TYPES: FuelType[] = ['Diésel ULSD', 'Gasolina 95', 'Gasolina 91', 'E
+-const PM_LEVELS: PmLevel[] = ['PM1 · 250h', 'PM2 · 500h', 'PM3 · 1000h', 'PM4 · 2000h'];
++
+@@ -68 +49 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-  const { state, addVehicle, setVehicleAxleConfig, applyServiceProgramToVehicle } = useFleet();
++  const { state, addVehicle, setVehicleAxleConfig } = useFleet();
+@@ -98 +79 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-    estimatedResaleValue: 35000,
++    estimatedResaleValue: '',
+@@ -102 +83 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-    purchaseCost: 145000,
++    purchaseCost: '',
+@@ -110,0 +92 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
++  const requiresPlate = equipmentGear(draft) === 'wheels';
+@@ -126,0 +109,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
++      purchaseCost: '',
++      estimatedResaleValue: '',
+@@ -142,0 +127,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
++      draft.purchaseCost ||
++      draft.estimatedResaleValue ||
+@@ -150,2 +136,4 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-    if (!draft.code.trim() || !draft.name.trim() || !draft.licensePlate.trim()) {
+-      setFormError('Código interno, nombre del equipo y placa / registro ATTT son obligatorios.');
++    if (!draft.code.trim() || !draft.name.trim() || (requiresPlate && !draft.licensePlate.trim())) {
++      setFormError(requiresPlate
++        ? 'Ingresa el código, el nombre y la placa del equipo.'
++        : 'Ingresa el código y el nombre del equipo.');
+@@ -154,0 +143,7 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
++    const { purchaseCost, estimatedResaleValue, ...asset } = draft;
++    const financials = vehicleMoneyInput({ purchaseCost, estimatedResaleValue }, state.settings.currency);
++    if (!financials.ok) {
++      setFormError(financials.error);
++      scrollTo('sec-financiero');
++      return;
++    }
+@@ -157 +152,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-      ...draft,
++      ...asset,
++      ...financials.values,
+@@ -159,2 +155,5 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-      licensePlate: draft.licensePlate.trim().toUpperCase(),
+-      vin: draft.vin.trim().toUpperCase() || 'PENDIENTE-SERIE',
++      name: draft.name.trim(),
++      ...vehicleRegistration({
++        licensePlate: requiresPlate ? draft.licensePlate.toUpperCase() : '',
++        vin: draft.vin.toUpperCase(),
++      }),
+@@ -167 +166 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-    });
++    }, serviceProgramId || undefined);
+@@ -175,3 +173,0 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-      if (serviceProgramId) {
+-        applyServiceProgramToVehicle(serviceProgramId, res.data.id);
+-      }
+@@ -325 +321 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                  placeholder="Serie o VIN (17 caracteres)"
++                  placeholder="Serie del fabricante o VIN"
+@@ -329 +325 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-              <div>
++              {requiresPlate && <div>
+@@ -341 +337 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-              </div>
++              </div>}
+@@ -595 +591 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Costo de Adquisición ({state.settings.currency})</label>
++                <label htmlFor="asset-purchase-cost" className="block font-medium text-slate-800">Costo de Adquisición ({state.settings.currency})</label>
+@@ -597,2 +593,4 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                  type="number"
+-                  min={0}
++                  id="asset-purchase-cost"
++                  type="text"
++                  inputMode="decimal"
++                  placeholder="Sin dato"
+@@ -600 +598 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                  onChange={(e) => setDraft({ ...draft, purchaseCost: Number(e.target.value) })}
++                  onChange={(e) => setDraft({ ...draft, purchaseCost: e.target.value })}
+@@ -605 +603 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Valor Residual Estimado ({state.settings.currency})</label>
++                <label htmlFor="asset-resale-value" className="block font-medium text-slate-800">Valor Residual Estimado ({state.settings.currency})</label>
+@@ -607,2 +605,4 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                  type="number"
+-                  min={0}
++                  id="asset-resale-value"
++                  type="text"
++                  inputMode="decimal"
++                  placeholder="Sin dato"
+@@ -610 +610 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                  onChange={(e) => setDraft({ ...draft, estimatedResaleValue: Number(e.target.value) })}
++                  onChange={(e) => setDraft({ ...draft, estimatedResaleValue: e.target.value })}
+diff --git a/src/components/PrintableDocument.tsx b/src/components/PrintableDocument.tsx
+index c54b1e0..d42ee94 100644
+--- a/src/components/PrintableDocument.tsx
++++ b/src/components/PrintableDocument.tsx
+@@ -0,0 +1 @@
++import { pmDueLabel } from '../utils/format';
+@@ -694 +695 @@ export const PrintableDocument: React.FC<PrintableDocumentProps> = ({ doc, onClo
+-                          <td className="px-3 py-2 font-mono">{formatDate(r.nextDueDate)}</td>
++                          <td className="px-3 py-2 font-mono">{st.status === 'Falta último PM' ? '—' : pmDueLabel(r,state.settings.distanceUnit)}</td>
+@@ -699 +700,2 @@ export const PrintableDocument: React.FC<PrintableDocumentProps> = ({ doc, onClo
+-                              : ` · ${st.remainingDays} días`}
++                              : typeof st.remainingKm === 'number' ? ` · ${formatDistance(st.remainingKm, state.settings.distanceUnit)}`
++                              : Number.isFinite(st.remainingDays) ? ` · ${st.remainingDays} días` : ''}
+diff --git a/src/components/ShiftDesk.tsx b/src/components/ShiftDesk.tsx
+index 994ba54..10b72e5 100644
+--- a/src/components/ShiftDesk.tsx
++++ b/src/components/ShiftDesk.tsx
+@@ -0,0 +1,2 @@
++import { DecisionQuestion } from './DecisionQuestion';
++import { deskAnswers } from '../utils/decisionSupport/operations';
+@@ -4 +6 @@ import type { DeskCommand,DeskQueue } from '../services/shiftDesk';
+-import { requireClient } from '../services/supabasePilot';
++import { requireClient, PILOT_PROJECT_ID } from '../services/supabasePilot';
+@@ -9 +11 @@ async function request<T>(body:object):Promise<T>{
+-  const {data,error}=await requireClient().functions.invoke('shift-operations',{body});
++  const {data,error}=await requireClient().functions.invoke('shift-operations',{body:{...body, project:PILOT_PROJECT_ID}});
+@@ -42 +44 @@ export function ShiftDesk({signOut}:{signOut:()=>Promise<void>}) {
+-    <header className="flex items-center justify-between border-b pb-3"><div><img src="/brand/trans-plus-logo.webp" alt="Trans Plus" width="600" height="382" className="mb-2 h-10 w-auto"/><b className="text-brand-800">Trans Plus Flota Panama · TMF Panamá</b><h1 className="text-xl font-semibold">{queue ? labels[queue.role] : 'Acceso operativo'}</h1>{queue?.name}</div>
++    <header className="flex items-center justify-between border-b pb-3"><div><img src="/brand/trans-plus-logo.webp" alt="Trans Plus" width="600" height="382" className="mb-2 h-10 w-auto"/><b className="text-brand-800">Trans Plus Flota Panamá · {PILOT_PROJECT_ID}</b><h1 className="text-xl font-semibold">{queue ? labels[queue.role] : 'Acceso operativo'}</h1>{queue?.name}</div>
+@@ -43,0 +46 @@ export function ShiftDesk({signOut}:{signOut:()=>Promise<void>}) {
++    {queue && <DecisionQuestion key={queue.role+day} answers={deskAnswers(queue)}/>}
+@@ -73,0 +77,3 @@ export function ShiftDesk({signOut}:{signOut:()=>Promise<void>}) {
++        {!queue.close.rosterReady && <p>Programación pendiente de conciliación.</p>}
++        {queue.close.missing.map(s => <p key={s}>Falta {s}</p>)}
++        {queue.close.exceptions.map(s => <p key={s}>Excepción · {s}</p>)}
+diff --git a/src/components/Sidebar.tsx b/src/components/Sidebar.tsx
+index d872a18..2d3bcb1 100644
+--- a/src/components/Sidebar.tsx
++++ b/src/components/Sidebar.tsx
+@@ -0,0 +1,2 @@
++import { openProject } from '../utils/projectSession';
++import { getMemberProjects } from '../services/supabasePilot';
+@@ -30 +32,9 @@ export function Sidebar({
+-  const { state: { settings }, authUser, switchProject } = useFleet();
++  const { state: { settings }, authUser, cloudSyncStatus } = useFleet();
++  const [projectIds, setProjectIds] = React.useState<string[]>([]);
++  useEffect(() => {
++    let active = true;
++    setProjectIds([]);
++    if (authUser?.uid) void getMemberProjects(authUser.uid)
++      .then(ids => { if (active) setProjectIds(ids); }).catch(() => {});
++    return () => { active = false; };
++  }, [authUser?.uid]);
+@@ -176,4 +186,2 @@ export function Sidebar({
+-              onChange={(event) => {
+-                switchProject(event.target.value);
+-                if (route.section === 'fuel') navigate({ section: 'dashboard' });
+-              }}
++              disabled={cloudSyncStatus === 'saving' || cloudSyncStatus === 'error'}
++              onChange={(event) => openProject(event.target.value)}
+@@ -180,0 +189 @@ export function Sidebar({
++              {projectIds.filter(id => !settings.projects.some(p => p.id === id)).map(id => <option key={id} value={id}>{id}</option>)}
+diff --git a/src/components/TmfDailyValuation.tsx b/src/components/TmfDailyValuation.tsx
+index 89033e2..fa1c632 100644
+--- a/src/components/TmfDailyValuation.tsx
++++ b/src/components/TmfDailyValuation.tsx
+@@ -3,0 +4,2 @@ import type { TmfDay } from '../utils/dailyValuation';
++import { TmfRosterCoverage } from './TmfRosterCoverage';
++import type { CoverageActions } from './TmfRosterCoverage';
+@@ -6 +8 @@ import { formatCurrency } from '../utils/format';
+-export function TmfDailyValuation({ day, onDay, report, onConfirm, canConfirm, onVehicle, syncStatus }: {
++export function TmfDailyValuation({ day, onDay, report, onConfirm, canConfirm, onVehicle, syncStatus, onSaveRoster, onExcept }: CoverageActions & {
+@@ -19,2 +21,11 @@ export function TmfDailyValuation({ day, onDay, report, onConfirm, canConfirm, o
+-    <div className="flex flex-wrap gap-3 text-sm"><b>{report.status}</b><span>{report.parts.filter(x => x.reason).length} partes por conciliar</span>{report.shifts.map(s =>
+-      <span key={s.label}>{s.label} · {s.count ? s.included + '/' + s.count + ' partes aceptados válidos' : 'Sin partes'}</span>)}</div>
++    <div className="flex flex-wrap gap-3 text-sm"><b>{report.status}</b>
++      {report.parts.some(x => x.reason) && <span>{report.parts.filter(x => x.reason).length} partes por conciliar</span>}
++      {report.shifts.map((s,i) => {
++        const slots = report.slots.filter(slot => slot.shift === i);
++        const covered = slots.filter(slot => slot.accepted || slot.exception).length;
++        return <span key={s.label}>{s.label} · {report.rosterReady ? (slots.length ? covered + '/' + slots.length + ' equipos cubiertos' : 'Sin equipos programados')
++          : s.included + ' partes aceptados'}</span>;
++      })}
++    </div>
++    <TmfRosterCoverage key={day + (report.schedule?.id || '')} day={day} report={report} canApprove={canConfirm}
++      onSaveRoster={onSaveRoster} onExcept={onExcept}/>
+@@ -22 +33 @@ export function TmfDailyValuation({ day, onDay, report, onConfirm, canConfirm, o
+-    {report.previous && !report.closed && <p className="text-sm text-amber-800">Los partes cambiaron desde el último cierre de {money(report.previous.totalUsd)}. Requiere revisión.</p>}
++    {report.previous && !report.closed && <p className="text-sm text-amber-800">El corte cambió desde la confirmación de {money(report.previous.totalUsd)}. Requiere revisión.</p>}
+@@ -53 +64 @@ export function TmfDailyValuation({ day, onDay, report, onConfirm, canConfirm, o
+-        <td>{x.reason || x.p.status}</td><td>{x.p.reviewedBy ? x.p.reviewedBy + " · " + new Date(x.p.reviewedAt!).toLocaleString("es-PA",{timeZone:"America/Panama"}) : "Sin registro"}</td><td>{x.p.startHorometer ?? '—'} → {x.p.endHorometer ?? '—'}</td>
++        <td>{x.reason || x.p.status}</td><td>{x.p.reviewedBy ? x.p.reviewedBy + " · " + new Date(x.p.reviewedAt!).toLocaleString("es-PA",{timeZone:"America/Panama"}) : "Sin registro"}</td><td>{x.p.startHorometer ?? '—'} → {x.end ?? '—'}</td>
+@@ -57 +68 @@ export function TmfDailyValuation({ day, onDay, report, onConfirm, canConfirm, o
+-      <label><input type="checkbox" checked={attested} onChange={e => setAttested(e.target.checked)}/> Revisé la cobertura de equipos de los tres turnos.</label>
++      <label><input type="checkbox" checked={attested} onChange={e => setAttested(e.target.checked)}/> Revisé los equipos y turnos programados.</label>
+diff --git a/src/components/VehicleSubViews.tsx b/src/components/VehicleSubViews.tsx
+index ec521df..9083545 100644
+--- a/src/components/VehicleSubViews.tsx
++++ b/src/components/VehicleSubViews.tsx
+@@ -28 +27,0 @@ import {
+-  computeVehicleTCO,
+@@ -36,0 +36,2 @@ import {
++import { computeVehicleCostReport } from '../utils/vehicleCosts';
++import { formatVehicleAmount, vehicleLifecycle } from '../utils/vehicleFinancials';
+@@ -1039 +1040 @@ export const MeterHistoryTab: React.FC<SubViewProps> = ({ onNavigate }) => {
+-                    {m.valueKm > 0 ? formatDistance(m.valueKm, state.settings.distanceUnit) : '—'}
++                    {typeof m.valueKm === 'number' && m.valueKm > 0 ? formatDistance(m.valueKm, state.settings.distanceUnit) : '—'}
+@@ -1058 +1059 @@ export const MeterHistoryTab: React.FC<SubViewProps> = ({ onNavigate }) => {
+-                      {id:'void',label:m.voided ? 'Restaurar lectura':'Anular lectura',icon:m.voided ? CheckCircle2 : Ban,onClick:()=>toggleVoidMeterReading(m.id)},
++                      {id:'void',label:m.voided ? 'Restaurar lectura':'Anular lectura',icon:m.voided ? CheckCircle2 : Ban,onClick:()=>toggleVoidMeterReading(m.id,!m.voided)},
+@@ -1346,24 +1347,2 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-      const ageYears = Math.max(1, currentYear - v.year);
+-      const tco = computeVehicleTCO(v.id, state);
+-      const lifeRatio = ageYears / targetLifeYears;
+-      const estimatedResidual = Math.max(
+-        v.purchaseCost * (salvagePct / 100),
+-        v.purchaseCost * Math.max(salvagePct / 100, 1 - lifeRatio * (1 - salvagePct / 100))
+-      );
+-      const maintRatioPct = v.purchaseCost > 0 ? (tco.maintenanceCost / v.purchaseCost) * 100 : 0;
+-
+-      let recommendation: 'Mantener' | 'Evaluar renovación' | 'Reemplazar pronto' = 'Mantener';
+-      if (ageYears >= targetLifeYears || maintRatioPct >= 35 || v.horometerHrs >= 10000) {
+-        recommendation = 'Reemplazar pronto';
+-      } else if (ageYears >= targetLifeYears - 2 || maintRatioPct >= 18 || v.horometerHrs >= 6500) {
+-        recommendation = 'Evaluar renovación';
+-      }
+-
+-      return {
+-        vehicle: v,
+-        ageYears,
+-        tco,
+-        estimatedResidual,
+-        maintRatioPct,
+-        recommendation,
+-      };
++      const report = computeVehicleCostReport(v.id, state);
++      return { vehicle: v, ...vehicleLifecycle(v, report, currentYear, targetLifeYears, salvagePct) };
+@@ -1381,2 +1360,2 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-            Evalúa vida útil estimada, valor residual y relación de mantenimiento frente al costo
+-            de adquisición.
++            El residual se estima según la edad, el costo de compra y el valor de rescate registrado o el porcentaje indicado.
++            La recomendación requiere una compra con importe positivo y mantenimiento con costo registrado. El gasto excluye las OT abiertas.
+@@ -1393 +1372 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-              onChange={(e) => setTargetLifeYears(Math.max(3, Number(e.target.value) || 7))}
++              onChange={(e) => setTargetLifeYears(Math.min(15, Math.max(3, Number(e.target.value) || 7)))}
+@@ -1404 +1383 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-              onChange={(e) => setSalvagePct(Math.max(5, Number(e.target.value) || 20))}
++              onChange={(e) => setSalvagePct(Math.min(50, Math.max(5, Number(e.target.value) || 20)))}
+@@ -1421,2 +1400,2 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-              <th className="text-right">Residual</th>
+-              <th className="text-right">TCO</th>
++              <th className="text-right">Residual estimado hoy</th>
++              <th className="text-right">Gasto registrado</th>
+@@ -1467,5 +1446,2 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-                <td
+-                  className="text-right font-mono tabular-nums text-slate-700"
+-                  title={formatCurrency(r.vehicle.purchaseCost, state.settings.currency)}
+-                >
+-                  ${Math.round(r.vehicle.purchaseCost).toLocaleString('en-US')}
++                <td className="text-right font-mono tabular-nums text-slate-700">
++                  {formatVehicleAmount(r.vehicle.purchaseCost, state.settings.currency)}
+@@ -1473,5 +1449,2 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-                <td
+-                  className="text-right font-mono tabular-nums text-slate-600"
+-                  title={formatCurrency(r.estimatedResidual, state.settings.currency)}
+-                >
+-                  ${Math.round(r.estimatedResidual).toLocaleString('en-US')}
++                <td className="text-right font-mono tabular-nums text-slate-600">
++                  {formatVehicleAmount(r.estimatedResidual, state.settings.currency)}
+@@ -1479,5 +1452,2 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-                <td
+-                  className="text-right font-mono font-semibold tabular-nums text-slate-900"
+-                  title={formatCurrency(r.tco.totalOperatingCost, state.settings.currency)}
+-                >
+-                  ${Math.round(r.tco.totalOperatingCost).toLocaleString('en-US')}
++                <td className="text-right font-mono font-semibold tabular-nums text-slate-900">
++                  {formatVehicleAmount(r.operatingCost, state.settings.currency)}
+@@ -1486 +1456 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-                  {r.maintRatioPct.toFixed(1)}%
++                  {r.maintRatioPct === undefined ? 'Sin base' : `${r.maintRatioPct.toFixed(1)}%`}
+@@ -1496 +1466 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-                        : 'font-medium text-[#008A4B]'
++                        : r.recommendation === 'Mantener' ? 'font-medium text-[#008A4B]' : 'text-slate-500'
+@@ -1503 +1473 @@ export const ReplacementAnalysisTab: React.FC<SubViewProps> = ({ onNavigate }) =
+-                      : 'Mantener'}
++                      : r.recommendation}
+diff --git a/src/hooks/useSupabasePilot.ts b/src/hooks/useSupabasePilot.ts
+index b2e11a5..f7bbbc8 100644
+--- a/src/hooks/useSupabasePilot.ts
++++ b/src/hooks/useSupabasePilot.ts
+@@ -0,0 +1 @@
++import { DEFAULT_PROJECT, openProject, pendingFleetKey } from '../utils/projectSession';
+@@ -11 +12 @@ import {
+-  getPilotMember, readPilotRevision, readPilotSnapshot, supabase, savePilotState,
++  getMemberProjects, PILOT_PROJECT_ID, getPilotMember, readPilotRevision, readPilotSnapshot, supabase, savePilotState,
+@@ -27 +28 @@ interface Baseline {
+-const draftKey = (uid: string) => 'vektor-free-pending:' + uid;
++const draftKey = (uid: string) => pendingFleetKey(PILOT_PROJECT_ID, uid);
+@@ -88,0 +90,5 @@ export function useSupabasePilot(
++          if (PILOT_PROJECT_ID === DEFAULT_PROJECT && !new URLSearchParams(location.search).has('workspace')) {
++            const allowed = await getMemberProjects(authUser.uid);
++            if (cancelled) return;
++            if (allowed.length) { openProject(allowed[0]); return; }
++          }
+diff --git a/src/main.tsx b/src/main.tsx
+index c955b98..6b77ca2 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,0 +2 @@ import {createRoot} from 'react-dom/client';
++import { readOnlyPreview } from './services/supabasePilot';
+@@ -5 +6,4 @@ import './index.css';
+-createRoot(document.getElementById('root')!).render(<App />);
++createRoot(document.getElementById('root')!).render(<>
++  {readOnlyPreview && <div role="status" className="bg-slate-800 px-3 py-1 text-center text-xs text-white">Vista previa de Vektor Flota · Solo lectura</div>}
++  <App />
++</>);
+@@ -7 +11 @@ createRoot(document.getElementById('root')!).render(<App />);
+-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
++if (!readOnlyPreview && import.meta.env.PROD && 'serviceWorker' in navigator) {
+diff --git a/src/services/googleSheets.ts b/src/services/googleSheets.ts
+index 9254811..79dbec8 100644
+--- a/src/services/googleSheets.ts
++++ b/src/services/googleSheets.ts
+@@ -171 +171 @@ export async function readSheetValues(
+-  const range = encodeURIComponent(`'${escapedTitle}'!A1:Z1500`);
++  const range = encodeURIComponent(`'${escapedTitle}'!A:Z`);
+@@ -212,2 +212,2 @@ export function buildFleetSheetRows(vehicles: Vehicle[]): string[][] {
+-      String(v.horometerHrs),
+-      String(v.odometerKm),
++      v.meterMissing?.horometerHrs || !Number.isFinite(v.horometerHrs) ? '' : String(v.horometerHrs),
++      v.meterMissing?.odometerKm || !Number.isFinite(v.odometerKm) ? '' : String(v.odometerKm),
+@@ -215 +215 @@ export function buildFleetSheetRows(vehicles: Vehicle[]): string[][] {
+-      `${v.nextPmLevel} (${v.nextPmHours}h)`,
++      v.pmBaselineMissing || !v.nextPmHours ? '' : `${v.nextPmLevel} (${v.nextPmHours}h)`,
+@@ -227,0 +228 @@ export async function writeFleetToSheet(
++  if (import.meta.env?.VITE_VEKTOR_READ_ONLY === '1') throw new Error('Vista previa de solo lectura.');
+@@ -233 +234 @@ export async function writeFleetToSheet(
+-  )}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`;
++  )}/values/${encodeURIComponent(range)}?valueInputOption=RAW`;
+diff --git a/src/services/shiftDesk.ts b/src/services/shiftDesk.ts
+index 36efae2..3614e77 100644
+--- a/src/services/shiftDesk.ts
++++ b/src/services/shiftDesk.ts
+@@ -19 +19 @@ const roles={complete:'taller',receive:'almacen',release:'despacho',accept:'desp
+-export function deskState(snapshot:FleetState,actor:DeskActor):FleetState {
++export function deskState(snapshot:FleetState,actor:DeskActor,projectId = 'tmf-panama'):FleetState {
+@@ -22 +22 @@ export function deskState(snapshot:FleetState,actor:DeskActor):FleetState {
+-    activeProjectId:'tmf-panama',activeRole:appRole,activePositionCode:actor.role,activeUserName:actor.display_name}});
++    activeProjectId:projectId,activeRole:appRole,activePositionCode:actor.role,activeUserName:actor.display_name}});
+@@ -30 +30 @@ export function runDeskCommand(state:FleetState,actor:DeskActor,command:DeskComm
+-  if (!targets.some(row => row.id === command.id && (!row.projectId || row.projectId === 'tmf-panama'))) {
++  if (!targets.some(row => row.id === command.id && (!row.projectId || row.projectId === state.settings.activeProjectId))) {
+@@ -48 +48 @@ export function deskQueue(state:FleetState,actor:DeskActor,day:string) {
+-  const eligible=(p:{projectId?:string})=>!p.projectId || p.projectId==='tmf-panama';
++  const eligible=(p:{projectId?:string})=>!p.projectId || p.projectId===state.settings.activeProjectId;
+@@ -68,0 +69,2 @@ export function deskQueue(state:FleetState,actor:DeskActor,day:string) {
++      rosterReady:r.rosterReady,missing:r.missing.map(s => s.code+' · '+s.label),
++      exceptions:r.slots.filter(s => s.exception).map(s => [s.code,s.label,s.exception!.reason,s.exception!.evidence,s.exception!.approvedBy,s.exception!.approvedAt].join(' · ')),
+diff --git a/src/services/supabasePilot.ts b/src/services/supabasePilot.ts
+index 2f4edfd..06b8ccf 100644
+--- a/src/services/supabasePilot.ts
++++ b/src/services/supabasePilot.ts
+@@ -0,0 +1,2 @@
++import { previewRequestAllowed } from '../utils/previewAccess';
++import { DEFAULT_PROJECT, sessionProject } from '../utils/projectSession';
+@@ -7 +9,2 @@ const publishableKey = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY as string
+-export const PILOT_PROJECT_ID = 'tmf-panama';
++export const PILOT_PROJECT_ID = sessionProject(typeof window === 'undefined' ? '' : window.location.search);
++export const readOnlyPreview = import.meta.env?.VITE_VEKTOR_READ_ONLY === '1';
+@@ -9,0 +13,9 @@ export const supabase = url && publishableKey
++      ...(readOnlyPreview && {global: {fetch: (input: RequestInfo | URL, init?: RequestInit) => {
++        const request = new Request(input, init);
++        if (!previewRequestAllowed(new URL(request.url), request.method, new URL(url).origin)) {
++          return Promise.resolve(new Response(JSON.stringify({message: 'Vista previa de solo lectura.'}), {
++            status: 403, headers: {'Content-Type': 'application/json'},
++          }));
++        }
++        return fetch(request);
++      }}}),
+@@ -23,0 +36 @@ export interface PilotMember {
++  can_pay_purchases?: boolean;
+@@ -38,0 +52 @@ export async function readSheetsHealth(): Promise<SheetsHealth | null> {
++  if (PILOT_PROJECT_ID !== DEFAULT_PROJECT) return null;
+@@ -56,0 +71,7 @@ export function requireClient() {
++export async function getMemberProjects(userId: string): Promise<string[]> {
++  const { data, error } = await requireClient().from('vektor_pilot_members')
++    .select('project_id').eq('user_id', userId).order('project_id');
++  if (error) throw error;
++  return (data ?? []).map(entry => entry.project_id);
++}
++
+@@ -59 +80 @@ export async function getPilotMember(userId: string): Promise<PilotMember | null
+-    .select('user_id, display_name, position_code, role')
++    .select(readOnlyPreview ? 'user_id, display_name, position_code, role' : 'user_id, display_name, position_code, role, can_pay_purchases')
+@@ -61,0 +83 @@ export async function getPilotMember(userId: string): Promise<PilotMember | null
++    .returns<PilotMember[]>()
+@@ -63,0 +86 @@ export async function getPilotMember(userId: string): Promise<PilotMember | null
++  if (readOnlyPreview && data) return {...data, role:'readonly', can_pay_purchases:false} as PilotMember;
+diff --git a/src/store/FleetContext.tsx b/src/store/FleetContext.tsx
+index f52bf75..81df943 100644
+--- a/src/store/FleetContext.tsx
++++ b/src/store/FleetContext.tsx
+@@ -0,0 +1,7 @@
++import { GROUPS, VEHICLE_TYPES, PM_LEVELS } from '../utils/vehicleOptions';
++import {applyCycleCount, type CountAction} from '../utils/cycleCount';
++import { expenseRegistrationError } from '../utils/vehicleCosts';
++import { approvalProblem, recordPurchaseInvoice, payMatchedPurchase } from '../utils/purchaseControls';
++import { applyWorkshopCommand, type WorkshopCommand } from '../utils/workshopPlanning';
++import { applyPmProgram, deferServiceReminder } from '../utils/pmControls';
++import { createPmSchedule } from '../utils/pmSchedule';
+@@ -5,0 +13,2 @@ import {toggleReading} from '../utils/meterCorrection';
++import { saveTmfRoster, saveTmfException } from '../utils/tmfDailyRoster';
++import type { TmfEvidenceDocument, TmfSlot } from '../types/fleet';
+@@ -12,0 +22,2 @@ import { applyVehicleCollaboration, getFollowedVehicleActivity, getFollowedVehic
++import { vehicleMoneyColumns, vehicleMoneyInput } from '../utils/vehicleFinancials';
++import { vehicleRegistration } from '../utils/vehicleRegistration';
+@@ -80 +91 @@ import {
+-import { recordSupplierQuote, quoteTerms } from '../utils/supplierQuotes';
++import { recordSupplierQuote, quoteTerms, sameQuoteTerms } from '../utils/supplierQuotes';
+@@ -303 +314,2 @@ export function applyAddFuelEntry(
+-  const vehicle = prev.vehicles.find((v) => v.id === payload.vehicleId);
++  if (!prev.settings.fuelEnabled) return { next: prev, result: { ok: false, error: 'Combustible desactivado para este proyecto.' } };
++  const vehicle = prev.vehicles.find(v => v.id === payload.vehicleId && (!v.projectId || v.projectId === prev.settings.activeProjectId));
+@@ -305 +317 @@ export function applyAddFuelEntry(
+-  if (payload.liters <= 0 || payload.pricePerLiter <= 0) {
++  if (!Number.isFinite(payload.liters) || !Number.isFinite(payload.pricePerLiter) || payload.liters <= 0 || payload.pricePerLiter <= 0) {
+@@ -415,2 +427,2 @@ interface FleetContextValue {
+-  addVehicle: (v: Omit<Vehicle, 'id'>) => ActionResult<Vehicle>;
+-  saveRecordEdit: (kind: EditKind, id: string, changes: EditChanges, reason: string) => Promise<ActionResult & { pending?: boolean }>;
++  addVehicle: (v: Omit<Vehicle, 'id'>, programId?: string) => ActionResult<Vehicle>;
++  saveRecordEdit: (kind: EditKind, id: string, changes: EditChanges, reason: string, decisionReview?: AuditLogEntry['decisionReview']) => Promise<ActionResult & { pending?: boolean }>;
+@@ -440 +452 @@ interface FleetContextValue {
+-  toggleVoidMeterReading: (readingId: string) => ActionResult;
++  toggleVoidMeterReading: (readingId: string, voided:boolean) => ActionResult;
+@@ -469 +481 @@ interface FleetContextValue {
+-  snoozeServiceReminder: (id: string, days: number) => ActionResult;
++  snoozeServiceReminder: (id: string, until: string, reason: string) => ActionResult;
+@@ -472,0 +485 @@ interface FleetContextValue {
++  workshopCommand: (orderId: string, command: WorkshopCommand) => ActionResult;
+@@ -490,0 +504 @@ interface FleetContextValue {
++  cycleCount: (action:CountAction) => ActionResult;
+@@ -501,0 +516,2 @@ interface FleetContextValue {
++  saveValuationRoster: (day: string, rosterId: string | undefined, slots: TmfSlot[], evidence: string) => ActionResult;
++  authorizeValuationException: (day: string, rosterId: string, slot: TmfSlot, reason: string, evidence: string, document: TmfEvidenceDocument) => ActionResult;
+@@ -710 +726,2 @@ function preparePilotState(snapshot: FleetState, member: PilotMember): FleetStat
+-  const project = snapshot.settings?.projects?.find((item) => item.id === PILOT_PROJECT_ID) ?? defaults.projects[0];
++  const project = snapshot.settings?.projects?.find((item) => item.id === PILOT_PROJECT_ID) ?? defaults.projects.find(p => p.id === PILOT_PROJECT_ID);
++  if (!project) throw new Error('Falta la configuración del proyecto seleccionado.');
+@@ -780,0 +798 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++    if (action === 'purchasing:pay' && !cloudProfile?.can_pay_purchases) return false;
+@@ -791 +809 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-  const saveRecordEdit: FleetContextValue['saveRecordEdit'] = async (kind,id,changes,reason) => {
++  const saveRecordEdit: FleetContextValue['saveRecordEdit'] = async (kind,id,changes,reason,decisionReview) => {
+@@ -800 +818 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-          targetId:id, summary:result.summary };
++          targetId:id, summary:result.summary, ...(decisionReview ? {decisionReview} : {}) };
+@@ -811 +829 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-  const addVehicle = (v: Omit<Vehicle, 'id'>): ActionResult<Vehicle> => {
++  const addVehicle = (v: Omit<Vehicle, 'id'>, programId?: string): ActionResult<Vehicle> => {
+@@ -813,3 +831,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    if (state.vehicles.some((ex) => ex.code.toLowerCase() === v.code.trim().toLowerCase())) {
+-      return { ok: false, error: `Ya existe un equipo con el código ${v.code}.` };
+-    }
++    if (v.projectId && v.projectId !== state.settings.activeProjectId) return {ok:false,error:'Activo fuera del proyecto seleccionado.'};
++    if (programId && !can('reminder:manage')) return deny('aplicar programa de servicio');
+@@ -818,0 +836 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++      code: v.code.trim().toUpperCase(),
+@@ -832,4 +850,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    setState((prev) => ({
+-      ...prev,
+-      vehicles: [created, ...prev.vehicles],
+-      meterReadings: [initialMeter, ...prev.meterReadings],
++    let error: string | undefined;
++    flushSync(() => setState(prev => {
++      if (prev.vehicles.some(ex => (ex.projectId || prev.settings.activeProjectId) === created.projectId &&
++          ex.code.trim().toUpperCase() === created.code)) {
++        error = 'Ya existe un equipo con el código ' + created.code + '.';
++        return prev;
++      }
++      const next = {...prev, vehicles: [created, ...prev.vehicles], meterReadings: [initialMeter, ...prev.meterReadings]};
++      if (!programId) return next;
++      try { return applyPmProgram(next, programId, created.id, initialMeter.date,
++        {recordedAt: new Date().toISOString(), actorId: authUser?.uid || '', actorName: prev.settings.activeUserName}).state; }
++      catch (cause) { error = (cause as Error).message; return prev; }
+@@ -836,0 +863 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++    if (error) return {ok:false, error};
+@@ -1023 +1050 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-  const toggleVoidMeterReading = (readingId: string): ActionResult => {
++  const toggleVoidMeterReading = (readingId: string, voided: boolean): ActionResult => {
+@@ -1025 +1052,10 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    setState(prev=>toggleReading(prev,readingId));
++    if (!state.meterReadings.some(r => r.id === readingId)) return {ok:false, error:'Lectura no disponible.'};
++    const at = new Date().toISOString();
++    setState(prev => {
++      const next = toggleReading(prev, readingId, voided);
++      if (next === prev) return prev;
++      const audit: AuditLogEntry = {id:uid('aud'), timestamp:at, actorName:prev.settings.activeUserName,
++        actorRole:prev.settings.activeRole, projectId:prev.settings.activeProjectId, targetId:readingId,
++        action:voided ? 'meter:void' : 'meter:restore', summary:voided ? 'Lectura anulada.' : 'Lectura restaurada.'};
++      return {...next, auditLogs:[audit,...(prev.auditLogs || [])].slice(0,200)};
++    });
+@@ -1207,10 +1243,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    const created: ServiceReminder = {
+-      ...payload,
+-      id: uid('sr'),
+-      nextDueDate: addMonthsIso(payload.lastCompletedDate, payload.intervalMonths),
+-      nextDueKm: payload.intervalKm > 0 ? payload.lastCompletedKm + payload.intervalKm : 0,
+-      nextDueHrs:
+-        payload.intervalHrs && payload.intervalHrs > 0
+-          ? (payload.lastCompletedHrs ?? 0) + payload.intervalHrs
+-          : undefined,
+-    };
++    if (!state.vehicles.some(v => v.id === payload.vehicleId) || !payload.serviceTask.trim()) {
++      return { ok: false, error: 'Selecciona un activo y escribe la tarea de servicio.' };
++    }
++    let created: ServiceReminder;
++    try {
++      created = createPmSchedule(uid('sr'), payload);
++    } catch (error) {
++      return { ok: false, error: (error as Error).message };
++    }
+@@ -1222 +1257 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-  const snoozeServiceReminder = (id: string, days: number): ActionResult => {
++  const snoozeServiceReminder: FleetContextValue['snoozeServiceReminder'] = (id, until, reason) => {
+@@ -1224,6 +1259,5 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    const target = new Date();
+-    target.setDate(target.getDate() + days);
+-    const until = target.toISOString().slice(0, 10);
+-    setState((prev) => ({
+-      ...prev,
+-      serviceReminders: prev.serviceReminders.map((r) => (r.id === id ? { ...r, snoozedUntil: until } : r)),
++    const recordedAt = new Date().toISOString();
++    let error: string | undefined;
++    flushSync(() => setState(prev => {
++      try { return deferServiceReminder(prev, id, until, reason, authUser?.uid || '', recordedAt); }
++      catch (cause) { error = (cause as Error).message; return prev; }
+@@ -1231,2 +1265,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    pushToast({ title: `Recordatorio pospuesto ${days} días`, tone: 'info' });
+-    return { ok: true };
++    if (error) return {ok:false, error};
++    pushToast({title: 'Prórroga registrada', detail: 'Reactivación ' + until, tone:'success'});
++    return {ok:true};
+@@ -1332,0 +1368,16 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++  const workshopCommand: FleetContextValue['workshopCommand'] = (orderId, command) => {
++    if (!can('workorder:manage')) return deny('gestionar planificación y seguimiento de taller');
++    let result: ActionResult = { ok: false };
++    flushSync(() => setState(prev => {
++      try {
++        const next = applyWorkshopCommand(prev, orderId, command);
++        result = { ok: true };
++        return next;
++      } catch (error) {
++        result = { ok: false, error: error instanceof Error ? error.message : 'Revisa los datos de taller.' };
++        return prev;
++      }
++    }));
++    return result;
++  };
++
+@@ -1447,8 +1498,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    const { next, result } = applyReturnPartFromWorkOrder(
+-      state,
+-      woId,
+-      partLineId,
+-      qtyToReturn,
+-      warehouse,
+-      reason
+-    );
++    let result: ActionResult<WorkOrder> = { ok: false };
++    flushSync(() => setState(prev => {
++      const change = applyReturnPartFromWorkOrder(prev, woId, partLineId, qtyToReturn, warehouse, reason);
++      result = change.result;
++      return change.next;
++    }));
+@@ -1459 +1507,0 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    setState(next);
+@@ -1590,0 +1639,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++  const cycleCount = (action:CountAction): ActionResult => {
++    if (!can('parts:manage') || !authUser?.uid) return deny('realizar conteos cíclicos');
++    let result:ActionResult = {ok:false};
++    flushSync(() => setState(prev => {
++      try {
++        const next = applyCycleCount(prev,action,{id:authUser.uid,name:prev.settings.activeUserName,mayApprove:cloudProfile?.role === 'gerencia'},new Date().toISOString());
++        result={ok:true}; return next;
++      } catch (e) {result={ok:false,error:(e as Error).message};return prev;}
++    }));
++    return result;
++  };
++
+@@ -1707,2 +1767,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-  const confirmDailyValuation: FleetContextValue['confirmDailyValuation'] = (day, signature) => {
+-    if (!can('operations:approve_shift')) return deny('confirmar la valorización diaria');
++  const updateValuation = (apply: (prev: FleetState, at: string) => FleetState): ActionResult => {
++    if (!can('operations:approve_shift')) return deny('autorizar la valorización diaria');
++    const at = new Date().toISOString();
+@@ -1712 +1773 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-        const next = confirmTmfDay(prev, day, signature, new Date().toISOString());
++        const next = apply(prev, at);
+@@ -1722,0 +1784,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++  const confirmDailyValuation: FleetContextValue['confirmDailyValuation'] = (day, signature) =>
++    updateValuation((prev, at) => confirmTmfDay(prev, day, signature, at));
++
++  const saveValuationRoster: FleetContextValue['saveValuationRoster'] = (day, rosterId, slots, evidence) =>
++    updateValuation((prev, at) => saveTmfRoster(prev, day, rosterId, slots, evidence, at));
++
++  const authorizeValuationException: FleetContextValue['authorizeValuationException'] = (day, rosterId, slot, reason, evidence, document) =>
++    updateValuation((prev, at) => saveTmfException(prev, day, rosterId, slot, reason, evidence, document, at));
++
+@@ -2247,0 +2318 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++      requestedById: authUser?.uid,
+@@ -2360 +2431 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    if (existing.quotedAt && (JSON.stringify(quoteTerms(existing)) !== JSON.stringify(quoteTerms(updatedDraft))
++    if (existing.quotedAt && (!sameQuoteTerms(quoteTerms(existing),quoteTerms(updatedDraft))
+@@ -2414,0 +2486,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++    const actor = {id: authUser?.uid ?? '', name: state.settings.activeUserName};
++    const blocked = approvalProblem(target, actor);
++    if (blocked) { pushToast({title: blocked, tone:'warning'}); return {ok:false, error:blocked}; }
+@@ -2429 +2503 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-      if (!current || !['Requisición', 'Cotizada', 'Devuelta para ajuste'].includes(current.status)) {
++      if (!current || approvalProblem(current, actor)) {
+@@ -2440,0 +2515 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++        approvedById: actor.id,
+@@ -2467,0 +2543 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++    if (!target.approvedAt || !authUser?.uid || target.approvedById !== authUser.uid) return {ok:false,error:'Solo la cuenta que aprobó la OC puede completar su firma.'};
+@@ -2637,41 +2713,15 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-  const recordPoInvoice: FleetContextValue['recordPoInvoice'] = (
+-    poId,
+-    invoiceNumber,
+-    invoiceDueDate,
+-    options
+-  ) => {
+-    if (!can('purchasing:pay') && !can('purchasing:approve')) return deny('registrar facturas en Cuentas por Pagar');
+-    setState((prev) => ({
+-      ...prev,
+-      purchaseOrders: prev.purchaseOrders.map((p) => {
+-        if (p.id !== poId) return p;
+-        const updatedItems = options?.lineReconciliations
+-          ? p.items.map((it) => {
+-              const rec = options.lineReconciliations?.find((r) => r.itemId === it.id);
+-              if (!rec) return it;
+-              return {
+-                ...it,
+-                invoicedQty: rec.invoicedQty,
+-                invoicedUnitCost: roundCurrency(rec.invoicedUnitCost),
+-              };
+-            })
+-          : p.items;
+-        return {
+-          ...p,
+-          status: 'Facturada / Por Pagar',
+-          items: updatedItems,
+-          invoiceNumber: invoiceNumber.trim(),
+-          invoiceDueDate,
+-          invoiceAmount:
+-            typeof options?.amount === 'number' && Number.isFinite(options.amount)
+-              ? roundCurrency(options.amount)
+-              : p.invoiceAmount,
+-          invoiceCurrency: options?.currency || p.invoiceCurrency || 'USD',
+-          invoiceTax:
+-            typeof options?.tax === 'number' && Number.isFinite(options.tax)
+-              ? roundCurrency(options.tax)
+-              : p.invoiceTax,
+-          invoiceBy: prev.settings.activeUserName,
+-          invoiceReconciled: true,
+-        };
+-      }),
++  const savePurchaseTransition = (poId: string, action: string, apply: (po: PurchaseOrder) => PurchaseOrder): ActionResult => {
++    let result: ActionResult = {ok:false, error:'Orden de compra no encontrada.'};
++    flushSync(() => setState(prev => {
++      const po = prev.purchaseOrders.find(order => order.id === poId);
++      if (!po) return prev;
++      try {
++        const updated = apply(po);
++        result = {ok:true};
++        if (updated === po) return prev;
++        const event: AuditLogEntry = {id:uid('aud'), projectId:prev.settings.activeProjectId, timestamp:new Date().toISOString(),
++          action, actorName:prev.settings.activeUserName, actorRole:prev.settings.activeRole, targetId:poId,
++          summary:[po.code, updated.invoiceNumber, updated.paymentRef || (updated.invoiceReconciled ? 'Conciliada' : 'En revisión')].filter(Boolean).join(' · ')};
++        return {...prev, purchaseOrders:prev.purchaseOrders.map(item => item.id === poId ? updated : item),
++          auditLogs:[event,...(prev.auditLogs ?? [])].slice(0,200)};
++      } catch (error) { result = {ok:false,error:(error as Error).message}; return prev; }
+@@ -2679,2 +2729,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    pushToast({ title: `Factura ${invoiceNumber} conciliada`, detail: 'Vinculada a la OC y lista para pago.', tone: 'success' });
+-    return { ok: true };
++    if (!result.ok) pushToast({title:result.error || 'Revisa la operación.',tone:'error'});
++    return result;
+@@ -2683,22 +2733,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-  const payPurchaseOrder: FleetContextValue['payPurchaseOrder'] = (poId, paymentRef, options) => {
+-    if (!can('purchasing:pay')) return deny('registrar pagos de Tesorería (TP-PER-021/022)');
+-    setState((prev) => ({
+-      ...prev,
+-      purchaseOrders: prev.purchaseOrders.map((p) =>
+-        p.id === poId
+-          ? {
+-              ...p,
+-              status: 'Pagada',
+-              paidAt: todayIso(prev.settings.timezone),
+-              paymentRef: paymentRef.trim(),
+-              paymentAmount:
+-                typeof options?.amount === 'number' && Number.isFinite(options.amount)
+-                  ? roundCurrency(options.amount)
+-                  : p.paymentAmount,
+-              paymentBy: prev.settings.activeUserName,
+-            }
+-          : p
+-      ),
+-    }));
+-    pushToast({ title: 'Pago conciliado registrado', detail: `Ref. ${paymentRef}`, tone: 'success' });
+-    return { ok: true };
++  const recordPoInvoice: FleetContextValue['recordPoInvoice'] = (poId, folio, dueDate, options) => {
++    if ((!can('purchasing:pay') && !can('purchasing:approve')) || !authUser?.uid) return deny('registrar facturas');
++    return savePurchaseTransition(poId,'po:invoice',po => recordPurchaseInvoice(po,{
++      folio, dueDate, amount:options?.amount ?? NaN, currency:options?.currency ?? po.issuer?.currency ?? state.settings.currency, tax:options?.tax ?? NaN,
++      lines:options?.lineReconciliations ?? [],
++    }, po.issuer?.currency ?? state.settings.currency, {id:authUser.uid,name:state.settings.activeUserName}, new Date().toISOString()));
++  };
++
++  const payPurchaseOrder: FleetContextValue['payPurchaseOrder'] = (poId, reference, options) => {
++    if (!can('purchasing:pay') || !authUser?.uid) return deny('registrar pagos de Tesorería');
++    return savePurchaseTransition(poId,'po:pay',po => payMatchedPurchase(po,reference,options?.amount ?? NaN,
++      po.issuer?.currency ?? state.settings.currency,{id:authUser.uid,name:state.settings.activeUserName},new Date().toISOString()));
+@@ -2738 +2778 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-      return { ok: false, error: 'Selecciona un respaldo del proyecto TMF Panamá.' };
++      return { ok: false, error: 'Selecciona un respaldo del proyecto activo.' };
+@@ -2832 +2872,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-          hseCode: findCol(/(sticker|hse|habilitacion|calcomania)/),
++          nextPm: findCol(/^pm proximo$/),
++          hseCode: findCol(/^(sticker|hse|habilitacion|calcomania)/),
+@@ -2836 +2877 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-          cost: findCol(/(costo|valor|precio|adquisicion|cost)/),
++          ...vehicleMoneyColumns(firstRowNorm),
+@@ -2848,0 +2890 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++          nextPm: -1,
+@@ -2853 +2895,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-          cost: -1,
++          purchaseCost: -1,
++          estimatedResaleValue: -1,
+@@ -2915 +2958,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-      const costVal = parseNumericCell(getCell(cols, colIdx.cost));
++      const financials = vehicleMoneyInput({
++        purchaseCost: getCell(cols, colIdx.purchaseCost),
++        estimatedResaleValue: getCell(cols, colIdx.estimatedResaleValue),
++      }, state.settings.currency, {
++        purchaseCost: firstRowNorm[colIdx.purchaseCost],
++        estimatedResaleValue: firstRowNorm[colIdx.estimatedResaleValue],
++      });
++      if (!financials.ok) {
++        skipped += 1;
++        errors.push({ row: rowNum, reason: `${financials.error} Unidad ${rawCode}.` });
++        return;
++      }
+@@ -2918,0 +2973,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++      const suppliedPm = getCell(cols, colIdx.nextPm);
++      const pmMatch = /^(.*?)\s*\(([0-9]+(?:\.[0-9]+)?)h\)$/i.exec(suppliedPm);
++      const nextLevel = PM_LEVELS.find(level => level === pmMatch?.[1].trim());
++      if (suppliedPm && (!nextLevel || !pmMatch)) {
++        skipped += 1;
++        errors.push({ row: rowNum, reason: 'Próximo PM sin nivel o umbral reconocido.' });
++        return;
++      }
++      const nextPm = nextLevel && pmMatch ? {nextPmLevel: nextLevel, nextPmHours: Number(pmMatch[2]), pmBaselineMissing: false} : undefined;
+@@ -2943 +3006 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-      const mappedType: Vehicle['type'] = /excav|retro/i.test(typeHint)
++      const mappedType: Vehicle['type'] = VEHICLE_TYPES.find(type => normalizeHeader(type) === normalizeHeader(rawType)) ?? (/excav|retro/i.test(typeHint)
+@@ -2959 +3022 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-        : 'Volquete 6x4';
++        : 'Volquete 6x4');
+@@ -2961 +3024 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-      const mappedGroup: FleetGroup = /volquete|acarreo|camion/i.test(`${rawGroup} ${mappedType}`)
++      const mappedGroup: FleetGroup = GROUPS.find(group => normalizeHeader(group) === normalizeHeader(rawGroup)) ?? (/volquete|acarreo|camion/i.test(`${rawGroup} ${mappedType}`)
+@@ -2967 +3030 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-        : 'TMF Panamá · Movimiento de Tierras';
++        : 'TMF Panamá · Movimiento de Tierras');
+@@ -2971,0 +3035 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++      const registration = vehicleRegistration({ licensePlate: rawPlate, vin: rawVin }, nextVehicles[existingIdx]);
+@@ -2974,0 +3039,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++        if ((rawHorometer && !cur.meterMissing?.horometerHrs && horometerVal < cur.horometerHrs) ||
++            (rawOdometer && !cur.meterMissing?.odometerKm && odometerVal < cur.odometerKm)) {
++          skipped += 1;
++          errors.push({ row: rowNum, reason: 'Lectura inferior a la registrada; revisar la corrección del medidor.' });
++          return;
++        }
+@@ -2980 +3050 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-          licensePlate: rawPlate || cur.licensePlate,
++          ...registration,
+@@ -2982,3 +3052,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-          horometerHrs: horometerVal > 0 ? horometerVal : cur.horometerHrs,
+-          odometerKm: odometerVal > 0 ? odometerVal : cur.odometerKm,
+-          purchaseCost: costVal > 0 ? costVal : cur.purchaseCost,
++          type: rawType ? mappedType : cur.type,
++          group: rawGroup ? mappedGroup : cur.group,
++          horometerHrs: rawHorometer ? horometerVal : cur.horometerHrs,
++          odometerKm: rawOdometer ? odometerVal : cur.odometerKm,
++          meterMissing: {...cur.meterMissing, ...(rawHorometer && {horometerHrs:false}), ...(rawOdometer && {odometerKm:false})},
++          ...nextPm,
++          ...financials.values,
+@@ -3002,2 +3076 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-          vin: rawVin || `IMP-${code}-GTP`,
+-          licensePlate: rawPlate || `PA-${Math.floor(10000 + Math.random() * 89999)}`,
++          ...registration,
+@@ -3015,2 +3088,5 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-          nextPmHours: Math.ceil((horometerVal + 1) / 250) * 250,
+-          hseStickerCode: rawHseCode || `HSE-${code}`,
++          nextPmHours: 0,
++          pmBaselineMissing: true,
++          ...nextPm,
++          meterMissing: {horometerHrs: !rawHorometer, odometerKm: !rawOdometer},
++          hseStickerCode: rawHseCode,
+@@ -3019,3 +3095,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-            : addMonthsIso(todayIso(state.settings.timezone), 3),
+-          purchaseCost: costVal > 0 ? costVal : 120000,
+-          purchaseDate: todayIso(state.settings.timezone),
++            : '',
++          ...financials.values,
++          purchaseDate: '',
+@@ -3412 +3487,0 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    if (payload.amount <= 0) return { ok: false, error: 'El monto del gasto debe ser mayor a 0.' };
+@@ -3414 +3489,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    setState((prev) => ({ ...prev, expenses: [created, ...prev.expenses] }));
++    let error: string | undefined;
++    flushSync(() => setState(prev => {
++      error = expenseRegistrationError(prev, payload);
++      return error ? prev : { ...prev, expenses: [created, ...prev.expenses] };
++    }));
++    if (error) return { ok: false, error };
+@@ -3524,31 +3604,10 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    const prog = state.servicePrograms.find((p) => p.id === programId);
+-    const veh = state.vehicles.find((v) => v.id === vehicleId);
+-    if (!prog || !veh) return { ok: false, error: 'Programa o equipo inválido.' };
+-
+-    const newReminders: ServiceReminder[] = prog.tasks.map((task) => ({
+-      id: uid('sr'),
+-      vehicleId: veh.id,
+-      serviceTask: task.taskName,
+-      pmLevel: task.pmLevel,
+-      intervalKm: task.intervalKm,
+-      intervalHrs: task.intervalHrs > 0 ? task.intervalHrs : undefined,
+-      intervalMonths: task.intervalMonths,
+-      lastCompletedDate: todayIso(),
+-      lastCompletedKm: veh.odometerKm,
+-      lastCompletedHrs: veh.horometerHrs,
+-      nextDueDate: addMonthsIso(todayIso(), task.intervalMonths),
+-      nextDueKm: task.intervalKm > 0 ? veh.odometerKm + task.intervalKm : 0,
+-      nextDueHrs: task.intervalHrs > 0 ? veh.horometerHrs + task.intervalHrs : undefined,
+-      soonThresholdKm: 800,
+-      soonThresholdHrs: 40,
+-      soonThresholdDays: 15,
+-    }));
+-
+-    setState((prev) => ({
+-      ...prev,
+-      serviceReminders: [...newReminders, ...prev.serviceReminders],
+-      servicePrograms: prev.servicePrograms.map((p) =>
+-        p.id === programId && !p.assignedVehicleIds.includes(vehicleId)
+-          ? { ...p, assignedVehicleIds: [...p.assignedVehicleIds, vehicleId] }
+-          : p
+-      ),
++    let created = 0;
++    let error: string | undefined;
++    const day = todayIso(state.settings.timezone);
++    flushSync(() => setState(prev => {
++      try {
++        const result = applyPmProgram(prev, programId, vehicleId, day,
++          {recordedAt: new Date().toISOString(), actorId: authUser?.uid || '', actorName: prev.settings.activeUserName});
++        created = result.created;
++        return result.state;
++      } catch (cause) { error = (cause as Error).message; return prev; }
+@@ -3556,6 +3615,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    pushToast({
+-      title: `Programa aplicado a ${veh.code}`,
+-      detail: `${newReminders.length} recordatorio(s) PM creados automáticamente.`,
+-      tone: 'success',
+-    });
+-    return { ok: true, data: { created: newReminders.length } };
++    if (error) {
++      pushToast({title: 'Revisar programa', detail:error, tone:'warning'});
++      return {ok:false, error};
++    }
++    pushToast({title: created ? 'Programa aplicado' : 'Programa ya aplicado',
++      detail: created + ' recordatorios nuevos.', tone:'success'});
++    return {ok:true, data:{created}};
+@@ -4040,0 +4101 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++      base.settings.fuelEnabled = true;
+@@ -4377,0 +4439 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++        workshopCommand,
+@@ -4385,0 +4448 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++        cycleCount,
+@@ -4390,0 +4454,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++        saveValuationRoster,
++        authorizeValuationException,
+diff --git a/src/store/inspections.ts b/src/store/inspections.ts
+index 54f9de5..14d1524 100644
+--- a/src/store/inspections.ts
++++ b/src/store/inspections.ts
+@@ -24,0 +25 @@ export interface SubmitInspectionInput {
++  observedAt?: string;
+@@ -46 +47,3 @@ export function applySubmitInspection(
+-      photos.some((photo) => photo.id === stored.id && photo.dataUrl === stored.dataUrl));
++      photos.some((photo) => photo.id === stored.id && photo.dataUrl === stored.dataUrl &&
++        photo.evidenceRole === stored.evidenceRole && photo.sheetVersion === stored.sheetVersion && photo.sheetPage === stored.sheetPage &&
++        photo.inspectionItemId === stored.inspectionItemId));
+@@ -48,0 +52,5 @@ export function applySubmitInspection(
++        (payload.startedAt !== undefined && existing.startedAt !== payload.startedAt) ||
++        (payload.observedAt !== undefined && existing.observedAt !== payload.observedAt) ||
++        (payload.expectedAssignmentId !== undefined && existing.assignmentId !== payload.expectedAssignmentId) ||
++        (payload.expectedShift !== undefined && existing.shift !== payload.expectedShift) ||
++        (payload.expectedOperationalDate !== undefined && existing.operationalDate !== payload.expectedOperationalDate) ||
+@@ -105,0 +114,3 @@ export function applySubmitInspection(
++  const observed = payload.observedAt === undefined ? instant : new Date(payload.observedAt);
++  if (!Number.isFinite(observed.getTime()) || observed < started || observed > instant) return reject('Revisa la hora del hallazgo.');
++  const occurrence = inspectionShiftAt(observed);
+@@ -174,2 +185,2 @@ export function applySubmitInspection(
+-        reportedAt: submittedAt,
+-        reportedTime: delivery.time,
++        reportedAt: occurrence.date,
++        reportedTime: occurrence.time,
+@@ -199,0 +211 @@ export function applySubmitInspection(
++    observedAt: payload.observedAt,
+@@ -240,2 +252,2 @@ export function applySubmitInspection(
+-          startedAt: submittedAt,
+-          startTimestamp: instant.toISOString(),
++          startedAt: occurrence.date,
++          startTimestamp: observed.toISOString(),
+diff --git a/src/store/operationalActions.ts b/src/store/operationalActions.ts
+index 5a748af..34c769b 100644
+--- a/src/store/operationalActions.ts
++++ b/src/store/operationalActions.ts
+@@ -0,0 +1 @@
++import { nextPmDate } from '../utils/pmSchedule';
+@@ -3 +4 @@ import type { UserRole, FleetState, WorkOrder, WorkOrderLogEntry, StockMovement,
+-import { addMonthsIso,computeWorkOrderTotals,formatVehicleStatus,getPartWarehouseStocks,nowTimestampInTz,roundCurrency,sumWarehouseStocks,todayIso } from '../utils/format';
++import { computeWorkOrderTotals,formatVehicleStatus,getPartWarehouseStocks,nowTimestampInTz,roundCurrency,sumWarehouseStocks,todayIso } from '../utils/format';
+@@ -163 +164 @@ export function applyCompleteWorkOrder(
+-      nextDueDate: rem.intervalMonths > 0 ? addMonthsIso(performedAt, rem.intervalMonths, tz) : '',
++      nextDueDate: nextPmDate(performedAt, rem.intervalMonths),
+@@ -331,0 +333,3 @@ export function applyReleaseVehicleToService(
++    releaseWorkOrderId: targetWoId,
++    releaseDowntimeIds: [...releasedIds],
++    releaseVerification: verification,
+diff --git a/src/types/fleet.ts b/src/types/fleet.ts
+index 3e40fdb..2c703dc 100644
+--- a/src/types/fleet.ts
++++ b/src/types/fleet.ts
+@@ -47,0 +48 @@ export type MeterSource =
++  | 'Telemática'
+@@ -91,0 +93,14 @@ export interface TmfShiftReport {
++export interface TelemetryEvent {
++  id: string;
++  sourceId: string;
++  externalAssetId: string;
++  eventId: string;
++  vehicleId: string;
++  projectId: string;
++  recordedAt: string;
++  receivedAt: string;
++  horometerHrs?: number;
++  latitude?: number;
++  longitude?: number;
++}
++
+@@ -124 +139 @@ export interface Vehicle {
+-  purchaseCost: number;
++  purchaseCost?: number;
+@@ -136,0 +152,34 @@ export interface Vehicle {
++export interface TmfSlot {
++  vehicleId: string;
++  shift: number;
++}
++
++export interface TmfDailyRoster {
++  id: string;
++  projectId: string;
++  date: string;
++  slots: TmfSlot[];
++  evidence: string;
++  approvedBy: string;
++  approvedAt: string;
++}
++
++export interface TmfEvidenceDocument {
++  id: string;
++  projectId: string;
++  vehicleId: string;
++  name: string;
++  sha256: string;
++}
++
++export interface TmfSlotException extends TmfSlot {
++  document: TmfEvidenceDocument;
++  projectId: string;
++  date: string;
++  rosterId: string;
++  reason: string;
++  evidence: string;
++  approvedBy: string;
++  approvedAt: string;
++}
++
+@@ -137,0 +187 @@ export interface MeterReading {
++  shiftCorrections?: { before?: number; after: number; reason: string; actor: string; at: string }[];
+@@ -141 +191,2 @@ export interface MeterReading {
+-  valueKm: number;
++  valueKm?: number;
++  recordedAt?: string;
+@@ -187,0 +239,2 @@ export interface InspectionSubmission {
++  submittedByUserId?: string;
++  observedAt?: string;
+@@ -285,0 +339,14 @@ export interface ServiceReminder {
++  deferrals?: {
++    until: string;
++    recordedAt: string;
++    actorId: string;
++    actorName: string;
++    reason: string;
++    originalStatus: ReminderComputedStatus;
++    overdueHrs?: number;
++    overdueKm?: number;
++    overdueDays?: number;
++  }[];
++  serviceProgramId?: string;
++  serviceProgramTaskId?: string;
++  programAssignment?: { recordedAt: string; actorId: string; actorName: string };
+@@ -368,0 +436,17 @@ export interface ReleaseVerification {
++export interface WorkshopPlan {
++  technicianId: string;
++  date: string;
++  hours: number;
++}
++
++export interface FailureAction {
++  issueIds: string[];
++  cause: string;
++  action: string;
++  ownerId: string;
++  assignedAt: string;
++  assignedBy: string;
++  implemented?: { date: string; evidence: string; by: string; recordedAt: string };
++  review?: { at: string; by: string; evidence: string; candidateSignature: string; repeatedIds: string[] };
++}
++
+@@ -369,0 +454,2 @@ export interface WorkOrder {
++  workshopPlan?: WorkshopPlan;
++  failureAction?: FailureAction;
+@@ -520,0 +607 @@ export interface Contact {
++  workshopCapacity?: { projectId: string; date: string; hours: number; recordedBy: string; recordedAt: string }[];
+@@ -713,0 +801,13 @@ export interface SupplierQuote {
++export interface PurchaseInvoiceEntry {
++  folio: string;
++  dueDate: string;
++  amount: number;
++  currency: 'USD' | 'MXN' | 'PAB';
++  tax: number;
++  lines: { itemId: string; invoicedQty: number; invoicedUnitCost: number }[];
++  issues: string[];
++  at: string;
++  actorId: string;
++  actorName: string;
++}
++
+@@ -714,0 +815,4 @@ export interface PurchaseOrder {
++  requestedById?: string;
++  approvedById?: string;
++  paymentById?: string;
++  invoiceChecks?: PurchaseInvoiceEntry[];
+@@ -893,0 +998 @@ export interface ExpenseEntry {
++  serviceEntryId?: string;
+@@ -1122,0 +1228,10 @@ export interface ProjectConfig {
++export interface DecisionReview {
++  method: 'risk-1';
++  workOrderId: string;
++  before: IssuePriority;
++  after: 'Crítica';
++  reviewerId: string;
++  confirmed: true;
++  reason: string;
++}
++
+@@ -1123,0 +1239,4 @@ export interface AuditLogEntry {
++  decisionReview?: DecisionReview;
++  releaseWorkOrderId?: string;
++  releaseDowntimeIds?: string[];
++  releaseVerification?: ReleaseVerification;
+@@ -1223,0 +1343,2 @@ export interface FleetState {
++  cycleCounts?: import('../utils/cycleCount').CycleRound[];
++  telemetryEvents?: TelemetryEvent[];
+@@ -1241,0 +1363,2 @@ export interface FleetState {
++  tmfDailyRosters?: TmfDailyRoster[];
++  tmfSlotExceptions?: TmfSlotException[];
+diff --git a/src/utils/compactFleetWrite.ts b/src/utils/compactFleetWrite.ts
+index 26a8869..5bc44ab 100644
+--- a/src/utils/compactFleetWrite.ts
++++ b/src/utils/compactFleetWrite.ts
+@@ -46 +46 @@ export function compactChange(base: FleetState, next: FleetState): CompactChange
+-    if (row.id && row.reference?.trim() && !row.attachments?.length) return { kind: 'expense', row };
++    if (row.id && row.reference?.trim() && !row.attachments?.length && !row.serviceEntryId) return { kind: 'expense', row };
+diff --git a/src/utils/dailyValuation.ts b/src/utils/dailyValuation.ts
+index dc23cf0..626a966 100644
+--- a/src/utils/dailyValuation.ts
++++ b/src/utils/dailyValuation.ts
+@@ -4,0 +5,2 @@ import { isCalendarDate } from './reportDates';
++import { approvedTmfRoster, shiftLabel, tmfRosterOptions, tmfSlotKey, validSlotException } from './tmfDailyRoster';
++import { linkedTmfShiftReadings } from './tmfShiftMeters';
+@@ -37,3 +39,7 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-  const voided = new Set(state.meterReadings.filter(m => m.voided && m.source === 'Parte de Turno')
+-    .map(m => m.vehicleId + '/' + m.referenceId));
+-  const parts = records.map(p => {
++  const {roster: schedule, valid: rosterReady} = approvedTmfRoster(state, day);
++  const expected = new Set(rosterReady ? schedule!.slots.map(tmfSlotKey) : []);
++  const measured = records.map(p => {
++    const linked = linkedTmfShiftReadings(state, p);
++    const corrected = linked.length === 1 && linked[0].shiftCorrections?.length;
++    const end = corrected ? linked[0].valueHrs : p.endHorometer;
++    const voided = linked.some(r => r.voided);
+@@ -41 +47,5 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-    const validMeters = Number.isFinite(p.startHorometer) && Number.isFinite(p.endHorometer) && p.startHorometer >= 0 && p.endHorometer >= p.startHorometer;
++    return {p, linked, end, voided, shift};
++  });
++  const parts = measured.map(({p, linked, end, voided, shift}) => {
++    const validMeters = Number.isFinite(p.startHorometer) && typeof end === 'number' && Number.isFinite(end) &&
++      p.startHorometer >= 0 && end >= p.startHorometer;
+@@ -45 +55 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-    const hours = validMeters ? p.masterShiftKey ? officialHours : roundCurrency(p.endHorometer - p.startHorometer) : null;
++    const hours = validMeters ? p.masterShiftKey ? officialHours : roundCurrency(end! - p.startHorometer) : null;
+@@ -47,4 +57,3 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-    const overlaps = p.status === 'Aceptado' && records.some(other => other !== p &&
+-      !voided.has(other.vehicleId + '/' + other.id) && !voided.has(other.vehicleId + '/' + other.code) &&
+-      other.vehicleId === p.vehicleId && other.status === 'Aceptado' &&
+-      Math.max(other.startHorometer, p.startHorometer) < Math.min(other.endHorometer, p.endHorometer));
++    const overlaps = p.status === 'Aceptado' && measured.some(other => other.p !== p &&
++      !other.voided && other.p.vehicleId === p.vehicleId && other.p.status === 'Aceptado' &&
++      (shift === other.shift || Math.max(other.p.startHorometer, p.startHorometer) < Math.min(other.end!, end!)));
+@@ -54 +63 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-    else if (voided.has(p.vehicleId + '/' + p.code) || voided.has(p.vehicleId + '/' + p.id)) reason = 'Lectura anulada';
++    else if (voided) reason = 'Lectura anulada';
+@@ -55,0 +65,2 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
++    else if (rosterReady && !expected.has(tmfSlotKey({vehicleId:p.vehicleId, shift}))) reason = 'Fuera de la programación aprobada';
++    else if (linked.length > 1 || linked.some(r => r.date !== p.date || r.valueHrs !== end)) reason = 'Lectura vinculada por conciliar';
+@@ -61 +72 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-      shift, hours, rate, reason, amount: !reason && hours !== null && rate !== null ? roundCurrency(hours * rate) : null };
++      shift, end, linked, hours, rate, reason, amount: !reason && hours !== null && rate !== null ? roundCurrency(hours * rate) : null };
+@@ -67 +78,2 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-  const rows = [...roster.values()].map(entry => {
++  const displayed = new Set([...parts.map(x => x.p.vehicleId), ...(rosterReady ? schedule!.slots.map(s => s.vehicleId) : [])]);
++  const rows = [...roster.values()].filter(entry => !rosterReady || displayed.has(entry.vehicleId)).map(entry => {
+@@ -76,4 +88,18 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-  const eligible = project === 'tmf-panama' && isCalendarDate(day) && shifts.every(s => s.count > 0 && s.included === s.count) && parts.every(p => !p.reason);
+-  const signatureRows = parts.map(({p,rate,reason}) =>
+-    [p.id,p.code,p.vehicleId,p.shift,p.status,p.startHorometer,p.endHorometer,rate,reason]);
+-  const signature = JSON.stringify(signatureRows.map((row,i) => [...row, parts[i].hours]));
++  const slotExceptions = (state.tmfSlotExceptions || []).filter(e => rosterReady && e.projectId === project &&
++    e.date === day && e.rosterId === schedule!.id && validSlotException(e));
++  const slots = (rosterReady ? schedule!.slots : []).map(slot => {
++    const bySlot = parts.filter(x => x.p.vehicleId === slot.vehicleId && x.shift === slot.shift && x.reason !== 'Lectura anulada');
++    const accepted = bySlot.length === 1 && bySlot[0].amount !== null;
++    const exceptions = slotExceptions.filter(e => tmfSlotKey(e) === tmfSlotKey(slot));
++    const exception = !bySlot.length && exceptions.length === 1 ? exceptions[0] : undefined;
++    return {...slot, code:vehicles.get(slot.vehicleId)!.code, label:shiftLabel(slot.shift), accepted, exception,
++      canExcept: !bySlot.length && !exceptions.length};
++  });
++  const missing = slots.filter(s => !s.accepted && !s.exception);
++  const eligible = project === 'tmf-panama' && isCalendarDate(day) && rosterReady && !missing.length &&
++    parts.every(p => !p.reason || p.reason === 'Lectura anulada');
++  const signature = JSON.stringify([project,day,schedule?.id,schedule?.evidence,schedule?.approvedBy,schedule?.approvedAt,
++    slots.map(s => [s.vehicleId,s.shift,s.exception ? [s.exception.reason,s.exception.evidence,s.exception.approvedBy,s.exception.approvedAt,s.exception.document.id,s.exception.document.sha256] : null]),
++    parts.map(({p,rate,reason,hours,end,linked}) => [p.id,p.code,p.vehicleId,p.shift,p.status,p.startHorometer,
++      p.endHorometer,end,hours,rate,reason,p.reviewedAt,p.reviewedBy,
++      linked.map(r => [r.id,r.valueHrs,r.date,!!r.voided,r.shiftCorrections?.map(c => [c.before,c.after,c.reason,c.actor,c.at])]).sort((a,b) => String(a[0]).localeCompare(String(b[0])))])]);
+@@ -81,3 +107 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-  const legacyMatch = previous?.signature === JSON.stringify(signatureRows) && previous.totalUsd === amount &&
+-    parts.every(({p,hours}) => hours === roundCurrency(p.endHorometer - p.startHorometer));
+-  const closed = eligible && (previous?.signature === signature || legacyMatch);
++  const closed = eligible && previous?.signature === signature && previous.totalUsd === amount;
+@@ -88 +112 @@ export function dailyTmfValuation(state: FleetState, day: string, now = new Date
+-  return { rows, parts, amount, hours, shifts, eligible, signature, previous, closed, status, estimate };
++  return { options:tmfRosterOptions(state), schedule, rosterReady, slots, missing, rows, parts, amount, hours, shifts, eligible, signature, previous, closed, status, estimate };
+@@ -97 +121 @@ export function confirmTmfDay(state: FleetState, day: string, expected: string,
+-  const rates = new Map(report.parts.map(row => [row.p.id, row.rate!]));
++  const rates = new Map(report.parts.filter(row => row.amount !== null).map(row => [row.p.id, row.rate!]));
+@@ -108,2 +132,2 @@ export function tmfValuationCsv(day: string, report: TmfDay) {
+-      ...report.parts.map(({p,code,shift,hours,rate,amount,reason}) => [day,report.status,'Parte',code,
+-        report.shifts[shift]?.label ?? p.shift,p.code,p.status,p.startHorometer,p.endHorometer,hours ?? '',
++      ...report.parts.map(({p,code,shift,end,hours,rate,amount,reason}) => [day,report.status,'Parte',code,
++        report.shifts[shift]?.label ?? p.shift,p.code,p.status,p.startHorometer,end ?? '',hours ?? '',
+@@ -110,0 +135,2 @@ export function tmfValuationCsv(day: string, report: TmfDay) {
++      ...report.slots.filter(s => !s.accepted).map(s => [day,report.status,s.exception ? 'Excepción' : 'Faltante',s.code,s.label,
++        s.exception?.evidence ?? '','','','','','','','',s.exception ? [s.exception.reason,s.exception.approvedBy,s.exception.approvedAt,s.exception.document.name,s.exception.document.id,s.exception.document.sha256].join(' · ') : 'Pendiente de conciliación']),
+diff --git a/src/utils/deviceRecords.ts b/src/utils/deviceRecords.ts
+index 667fd2c..c177223 100644
+--- a/src/utils/deviceRecords.ts
++++ b/src/utils/deviceRecords.ts
+@@ -26,0 +27,15 @@ export async function writeDeviceRecord(key:string,value:unknown) {
++
++export async function deviceEntries<T>(prefix:string):Promise<[string,T][]> {
++  const db=await database();
++  return new Promise((resolve,reject)=>{
++    const result:[string,T][]=[];
++    const request=db.transaction('records').objectStore('records').openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
++    request.onsuccess=()=>{
++      const cursor=request.result;
++      if (!cursor) { resolve(result); return; }
++      result.push([String(cursor.key),cursor.value as T]);
++      cursor.continue();
++    };
++    request.onerror=()=>reject(request.error);
++  });
++}
+diff --git a/src/utils/format.ts b/src/utils/format.ts
+index 71816c2..319a29a 100644
+--- a/src/utils/format.ts
++++ b/src/utils/format.ts
+@@ -29,0 +30 @@ import { roundCurrency } from './costAmounts';
++import { observedMeter, serviceDueDate } from './pmSchedule';
+@@ -185,2 +186,2 @@ export function addMonthsIso(baseIso: string, months: number, timeZone: string =
+-export function diffDaysFromToday(targetIso: string, timeZone: string = DEFAULT_TIMEZONE): number {
+-  const now = new Date(`${todayIso(timeZone)}T12:00:00Z`).getTime();
++export function diffDaysFromToday(targetIso: string, timeZone: string = DEFAULT_TIMEZONE, day = todayIso(timeZone)): number {
++  const now = new Date(`${day}T12:00:00Z`).getTime();
+@@ -201,0 +203,17 @@ export function computeHseStickerStatus(expiryIso?: string): {
++export function pmIntervalLabel(rem: ServiceReminder, unit: 'km' | 'mi' = 'km') {
++  return [
++    rem.intervalHrs != null && rem.intervalHrs > 0 && formatHours(rem.intervalHrs),
++    rem.intervalKm > 0 && formatDistance(rem.intervalKm, unit),
++    rem.intervalMonths > 0 && (rem.intervalMonths === 1 ? '1 mes' : rem.intervalMonths + ' meses'),
++  ].filter(Boolean).join(' / ') || '—';
++}
++
++export function pmDueLabel(rem: ServiceReminder, unit: 'km' | 'mi' = 'km') {
++  const date = serviceDueDate(rem);
++  return [
++    rem.nextDueHrs != null && Number.isFinite(rem.nextDueHrs) && formatHours(rem.nextDueHrs),
++    rem.intervalKm > 0 && Number.isFinite(rem.nextDueKm) && formatDistance(rem.nextDueKm, unit),
++    date && formatDate(date),
++  ].filter(Boolean).join(' · ') || '—';
++}
++
+@@ -204 +222,2 @@ export function computeServiceReminderStatus(
+-  vehicle?: Vehicle
++  vehicle?: Vehicle,
++  day = todayIso()
+@@ -207 +226 @@ export function computeServiceReminderStatus(
+-  remainingKm: number;
++  remainingKm?: number;
+@@ -211,3 +230,5 @@ export function computeServiceReminderStatus(
+-  const currentKm = vehicle?.odometerKm ?? reminder.lastCompletedKm;
+-  const remainingKm = reminder.nextDueKm - currentKm;
+-  const remainingDays = reminder.nextDueDate ? diffDaysFromToday(reminder.nextDueDate) : Infinity;
++  const currentKm = observedMeter(vehicle, 'odometerKm');
++  const remainingKm = reminder.intervalKm > 0 && currentKm !== undefined && Number.isFinite(reminder.nextDueKm)
++    ? reminder.nextDueKm - currentKm : undefined;
++  const dueDate = serviceDueDate(reminder);
++  const remainingDays = dueDate ? diffDaysFromToday(dueDate, DEFAULT_TIMEZONE, day) : Infinity;
+@@ -219,5 +240,3 @@ export function computeServiceReminderStatus(
+-  let remainingHrs: number | undefined;
+-  if (typeof reminder.nextDueHrs === 'number' && vehicle && !vehicle.meterMissing?.horometerHrs &&
+-      (vehicle.horometerHrs > 0 || vehicle.meterMissing?.horometerHrs === false)) {
+-    remainingHrs = Number((reminder.nextDueHrs - vehicle.horometerHrs).toFixed(1));
+-  }
++  const currentHours = observedMeter(vehicle, 'horometerHrs');
++  const remainingHrs = reminder.nextDueHrs != null && Number.isFinite(reminder.nextDueHrs) && currentHours !== undefined
++    ? Number((reminder.nextDueHrs - currentHours).toFixed(1)) : undefined;
+@@ -225 +244 @@ export function computeServiceReminderStatus(
+-  if (reminder.snoozedUntil && diffDaysFromToday(reminder.snoozedUntil) > 0) {
++  if (reminder.snoozedUntil && reminder.snoozedUntil > day) {
+@@ -230 +249 @@ export function computeServiceReminderStatus(
+-  const overdueByKm = reminder.intervalKm > 0 && remainingKm <= 0;
++  const overdueByKm = remainingKm !== undefined && remainingKm <= 0;
+@@ -235,4 +253,0 @@ export function computeServiceReminderStatus(
+-  if (typeof reminder.nextDueHrs === 'number' && remainingHrs === undefined) {
+-    return { status: 'Sin lectura', remainingKm, remainingHrs, remainingDays };
+-  }
+-
+@@ -242 +257 @@ export function computeServiceReminderStatus(
+-  const soonByKm = reminder.intervalKm > 0 && remainingKm <= reminder.soonThresholdKm;
++  const soonByKm = remainingKm !== undefined && remainingKm <= reminder.soonThresholdKm;
+@@ -245,0 +261,4 @@ export function computeServiceReminderStatus(
++  if ((((reminder.intervalHrs ?? 0) > 0 || reminder.nextDueHrs != null) && remainingHrs === undefined) ||
++      (reminder.intervalKm > 0 && remainingKm === undefined)) {
++    return { status: 'Sin lectura', remainingKm, remainingHrs, remainingDays };
++  }
+@@ -330,0 +350,3 @@ export function computeJobCostSummary(jobId: string, state: FleetState): {
++        const invoice = (state.expenses || []).find(e => e.serviceEntryId && e.jobId &&
++          'service:' + e.serviceEntryId === entry.sourceKey && mirroredServiceEntry(e, state));
++        if (invoice?.jobId && invoice.jobId !== jobId) continue;
+diff --git a/src/utils/inspectionIssues.ts b/src/utils/inspectionIssues.ts
+index 4a50948..d96da69 100644
+--- a/src/utils/inspectionIssues.ts
++++ b/src/utils/inspectionIssues.ts
+@@ -19,0 +20,12 @@ export function openInspectionIssues(state: FleetState, vehicleId: string, formI
++
++export function waitingIssueIds(state:FleetState):Set<string> {
++  const project=state.settings.activeProjectId;
++  const assets=new Set(state.vehicles.filter(v=>!v.projectId || v.projectId===project).map(v=>v.id));
++  const orders=state.workOrders.filter(o=>o.status==='Esperando repuestos' && (!o.projectId || o.projectId===project) && assets.has(o.vehicleId));
++  const ids=new Set<string>();
++  for(const issue of state.issues) {
++    if (!assets.has(issue.vehicleId) || !['Abierta','En atención'].includes(issue.status)) continue;
++    if(orders.some(order=>order.vehicleId===issue.vehicleId && (order.id===issue.workOrderId || order.linkedIssueIds?.includes(issue.id)))) ids.add(issue.id);
++  }
++  return ids;
++}
+diff --git a/src/utils/inspectionPaper/layout.ts b/src/utils/inspectionPaper/layout.ts
+index 0475020..3c2c32b 100644
+--- a/src/utils/inspectionPaper/layout.ts
++++ b/src/utils/inspectionPaper/layout.ts
+@@ -1,0 +2 @@ import type { InspectionForm, Vehicle } from '../../types/fleet';
++import { sameValue } from '../independentChanges';
+@@ -8,3 +9,11 @@ export const paperRevisions = (form: InspectionForm) => isWeeklyPaper(form) ? [4
+-export const sheetVersion = (vehicle:Vehicle, form:InspectionForm, revision=paperRevisions(form)[0]) => JSON.stringify([revision,vehicle.id,vehicle.code,vehicle.type,form.id,form.items]);
+-export async function markerIds(vehicle: Vehicle, form: InspectionForm, page: number, revision?:number) {
+-  const content = sheetVersion(vehicle,form,revision) + "/" + page;
++function encodedSheet(vehicle:Vehicle, form:InspectionForm, revision:number, canonical:boolean) {
++  const fields = [revision,vehicle.id,vehicle.code,vehicle.type,form.id,form.items];
++  return JSON.stringify(fields, (_key,value) =>
++    canonical && value && typeof value === 'object' && !Array.isArray(value)
++      ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]))
++      : value);
++}
++export const sheetVersion = (vehicle:Vehicle, form:InspectionForm, revision=paperRevisions(form)[0]) =>
++  encodedSheet(vehicle, form, revision, true);
++export async function markerIds(vehicle: Vehicle, form: InspectionForm, page: number, revision=paperRevisions(form)[0], legacy=false) {
++  const content = encodedSheet(vehicle,form,revision,!legacy) + "/" + page;
+@@ -19 +28,9 @@ export function checklistRevision(key: string | undefined, vehicle: Vehicle, for
+-  return paperRevisions(form).find(revision => key === sheetVersion(vehicle, form, revision));
++  if (!key) return;
++  // Postgres jsonb may reorder item properties without changing a signed checklist.
++  try {
++    const saved:unknown = JSON.parse(key);
++    if (!Array.isArray(saved) || saved.length !== 6) return;
++    const [revision,id,code,type,formId,items] = saved;
++    if (id === vehicle.id && code === vehicle.code && type === vehicle.type && formId === form.id &&
++        paperRevisions(form).includes(revision) && sameValue(items, form.items)) return revision as number;
++  } catch { return; }
+diff --git a/src/utils/inspectionPaper/scan.ts b/src/utils/inspectionPaper/scan.ts
+index 0df307c..4258415 100644
+--- a/src/utils/inspectionPaper/scan.ts
++++ b/src/utils/inspectionPaper/scan.ts
+@@ -48,3 +48,6 @@ export async function readChecklist(image:ImageData,vehicle:Vehicle, form:Inspec
+-      const ids=await markerIds(vehicle,form,page,candidate);
+-      marks=ids.map(id=>found.find(m=>m.id===id));
+-      if(marks.every(Boolean)){revision=candidate;break;}
++      for (const legacy of [false,true]) {
++        const ids=await markerIds(vehicle,form,page,candidate,legacy);
++        marks=ids.map(id=>found.find(m=>m.id===id));
++        if(marks.every(Boolean)){revision=candidate;break;}
++      }
++      if (revision) break;
+diff --git a/src/utils/mergeIndependentExpenses.ts b/src/utils/mergeIndependentExpenses.ts
+index 5f88626..0c2bf6c 100644
+--- a/src/utils/mergeIndependentExpenses.ts
++++ b/src/utils/mergeIndependentExpenses.ts
+@@ -21,0 +22 @@ export function mergeIndependentExpenses(base: FleetState, local: FleetState, re
++  const serviceIds = new Set(remote.expenses.map(e => e.serviceEntryId).filter(Boolean));
+@@ -30 +31,2 @@ export function mergeIndependentExpenses(base: FleetState, local: FleetState, re
+-    if (!ref || refs.has(ref)) return;
++    if (!ref || refs.has(ref) || (expense.serviceEntryId && serviceIds.has(expense.serviceEntryId))) return;
++    if (expense.serviceEntryId) serviceIds.add(expense.serviceEntryId);
+diff --git a/src/utils/meterCorrection.ts b/src/utils/meterCorrection.ts
+index 62ba76a..0588385 100644
+--- a/src/utils/meterCorrection.ts
++++ b/src/utils/meterCorrection.ts
+@@ -3 +3 @@ import {meterReadingComparator} from './meterHistory';
+-export function toggleReading(state:FleetState,id:string):FleetState {
++export function toggleReading(state:FleetState,id:string,voided?:boolean):FleetState {
+@@ -5,2 +5,2 @@ export function toggleReading(state:FleetState,id:string):FleetState {
+-  if(!target)return state;
+-  const readings=state.meterReadings.map(r=>r.id===id ? {...r,voided:!r.voided} : r);
++  if(!target || (voided !== undefined && !!target.voided === voided))return state;
++  const readings=state.meterReadings.map(r=>r.id===id ? {...r,voided:voided ?? !r.voided} : r);
+diff --git a/src/utils/recordEditing.ts b/src/utils/recordEditing.ts
+index c31dbb3..8eaa993 100644
+--- a/src/utils/recordEditing.ts
++++ b/src/utils/recordEditing.ts
+@@ -0,0 +1 @@
++import { nextPmDate, nextPmMeter, validatePmIntervals } from './pmSchedule';
+@@ -4 +5 @@ import type { PermissionAction } from '../store/FleetContext';
+-import { addMonthsIso, todayIso, getPartWarehouseStocks } from './format';
++import { todayIso, getPartWarehouseStocks } from './format';
+@@ -37 +38 @@ export const editSpecs = {
+-  serviceReminders: spec('recordatorio PM','reminder:manage',text('serviceTask','Tarea',true),number('intervalHrs','Intervalo (h)',false),number('intervalKm','Intervalo (km)'),number('intervalMonths','Intervalo (meses)'),number('soonThresholdHrs','Avisar antes (h)',false),number('soonThresholdDays','Avisar antes (días)')),
++  serviceReminders: spec('recordatorio PM','reminder:manage',text('serviceTask','Tarea',true),number('intervalHrs','Intervalo (h)',false),number('intervalKm','Intervalo (km)'),number('intervalMonths','Intervalo (meses)'),number('lastCompletedHrs','Último servicio (h)',false),number('lastCompletedKm','Último servicio (km)'),date('lastCompletedDate','Fecha del último servicio',false),number('soonThresholdHrs','Avisar antes (h)',false),number('soonThresholdDays','Avisar antes (días)')),
+@@ -139,0 +141,7 @@ export function applyRecordEdit(state: FleetState, kind: EditKind, id: string, c
++  if (kind === 'meterReadings' && (row as MeterReading).source === 'Parte de Turno' && typeof patch.valueHrs === 'number') {
++    const reading = row as MeterReading;
++    (merged as MeterReading).shiftCorrections = [...(reading.shiftCorrections || []), {
++      before: reading.valueHrs, after: patch.valueHrs, reason: reason.trim(),
++      actor: state.settings.activeUserName, at: new Date().toISOString(),
++    }];
++  }
+@@ -142,4 +150,9 @@ export function applyRecordEdit(state: FleetState, kind: EditKind, id: string, c
+-    if (('intervalMonths' in patch && r.intervalMonths < 1) || r.intervalMonths % 1 || !(r.intervalMonths > 0 || r.intervalKm > 0 || (r.intervalHrs ?? 0) > 0)) throw Error('Revisa los intervalos de PM.');
+-    if ('intervalHrs' in patch) r.nextDueHrs = r.intervalHrs ? (r.lastCompletedHrs ?? 0) + r.intervalHrs : undefined;
+-    if ('intervalKm' in patch) r.nextDueKm = r.intervalKm ? r.lastCompletedKm + r.intervalKm : 0;
+-    if ('intervalMonths' in patch) r.nextDueDate = addMonthsIso(r.lastCompletedDate,r.intervalMonths);
++    if ('intervalHrs' in patch || 'intervalKm' in patch || 'intervalMonths' in patch) validatePmIntervals(r);
++    if ('intervalHrs' in patch || 'lastCompletedHrs' in patch)
++      r.nextDueHrs = nextPmMeter(r.lastCompletedHrs, r.intervalHrs, 'horómetro');
++    if ('intervalKm' in patch || 'lastCompletedKm' in patch)
++      r.nextDueKm = nextPmMeter(r.lastCompletedKm, r.intervalKm, 'odómetro') ?? 0;
++    if ('intervalMonths' in patch || 'lastCompletedDate' in patch) {
++      r.lastCompletedDate ||= '';
++      r.nextDueDate = nextPmDate(r.lastCompletedDate, r.intervalMonths);
++    }
+diff --git a/src/utils/reminderInbox.ts b/src/utils/reminderInbox.ts
+index bc35a0b..aeec748 100644
+--- a/src/utils/reminderInbox.ts
++++ b/src/utils/reminderInbox.ts
+@@ -3 +3 @@ import { computeIssueOverdue } from './fleetCohorts';
+-import { computeContactRenewalStatus, computeRenewalStatus, computeServiceReminderStatus, formatDate } from './format';
++import { computeContactRenewalStatus, computeRenewalStatus, computeServiceReminderStatus, formatDate, pmDueLabel } from './format';
+@@ -29,2 +29 @@ export function reminderNotices(state: FleetState, today: string): ReminderNotic
+-    const due = [r.nextDueHrs != null && r.intervalHrs ? r.nextDueHrs + ' h' : '',
+-      r.intervalKm > 0 ? r.nextDueKm + ' km' : '', r.nextDueDate && formatDate(r.nextDueDate)].filter(Boolean).join(' · ');
++    const due = pmDueLabel(r, state.settings.distanceUnit);
+diff --git a/src/utils/supplierQuotes.ts b/src/utils/supplierQuotes.ts
+index 1fcb65c..cfd97ba 100644
+--- a/src/utils/supplierQuotes.ts
++++ b/src/utils/supplierQuotes.ts
+@@ -14,0 +15,8 @@ export function quoteTerms(po: PurchaseOrder) {
++// PostgreSQL JSONB reorders keys when the saved quote is read in a new session.
++export function sameQuoteTerms(a: SupplierQuote['terms'], b: SupplierQuote['terms']) {
++  const canonical = (value: SupplierQuote['terms']) => JSON.stringify(value, (_key, row) =>
++    row && typeof row === 'object' && !Array.isArray(row) ?
++      Object.fromEntries(Object.keys(row).sort().map(key => [key,row[key]])) : row);
++  return canonical(a) === canonical(b);
++}
++
+@@ -28 +36 @@ export function recordSupplierQuote(state: FleetState, id: string, reference: st
+-  if (same && (same.date !== date || same.currency !== currency || JSON.stringify(same.terms) !== JSON.stringify(terms))) {
++  if (same && (same.date !== date || same.currency !== currency || !sameQuoteTerms(same.terms,terms))) {
+diff --git a/src/utils/vehicleCosts.ts b/src/utils/vehicleCosts.ts
+index eb5caba..85749c5 100644
+--- a/src/utils/vehicleCosts.ts
++++ b/src/utils/vehicleCosts.ts
+@@ -17,0 +18,5 @@ export function mirroredServiceEntry(expense: ExpenseEntry, state: FleetState) {
++  if (expense.serviceEntryId) {
++    return (state.serviceEntries || []).find(entry => entry.id === expense.serviceEntryId &&
++      !entry.workOrderId && entry.vehicleId === expense.vehicleId && Number.isFinite(entry.totalCost) &&
++      roundCurrency(entry.totalCost) === roundCurrency(expense.amount));
++  }
+@@ -127,0 +133,12 @@ export function computeVehicleCostReport(vehicleId: string, state: FleetState, p
++export function expenseRegistrationError(state: FleetState, payload: Omit<ExpenseEntry,'id'>) {
++  if (!Number.isFinite(payload.amount) || payload.amount <= 0) return 'El monto del gasto debe ser mayor a cero.';
++  const ref = payload.reference?.trim().toLocaleUpperCase();
++  if (ref && state.expenses.some(e => e.reference?.trim().toLocaleUpperCase() === ref && (e.vendorId || '') === (payload.vendorId || '')))
++    return 'El comprobante ya está registrado para este proveedor. Revisa su importe antes de conciliar.';
++  if (payload.serviceEntryId) {
++    if (!ref || !mirroredServiceEntry({...payload,id:''},state)) return 'El servicio vinculado debe corresponder al activo y al importe íntegro del comprobante.';
++    if (state.expenses.some(e => mirroredServiceEntry(e,state)?.id === payload.serviceEntryId))
++      return 'El servicio ya tiene un comprobante vinculado.';
++  }
++}
++
+diff --git a/src/views/AuditDossierView.tsx b/src/views/AuditDossierView.tsx
+index c960b6a..d79f054 100644
+--- a/src/views/AuditDossierView.tsx
++++ b/src/views/AuditDossierView.tsx
+@@ -0,0 +1 @@
++import { OperationHistory } from '../components/OperationHistory';
+@@ -115,0 +117,2 @@ export const AuditDossierView: React.FC = () => {
++      <OperationHistory />
++
+diff --git a/src/views/DashboardView.tsx b/src/views/DashboardView.tsx
+index d53c5fd..de18c4a 100644
+--- a/src/views/DashboardView.tsx
++++ b/src/views/DashboardView.tsx
+@@ -284 +284 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
+-      if (m.valueKm > 0) {
++      if (typeof m.valueKm === 'number' && m.valueKm > 0) {
+diff --git a/src/views/FleetMapView.tsx b/src/views/FleetMapView.tsx
+index 2468a5f..c555c5b 100644
+--- a/src/views/FleetMapView.tsx
++++ b/src/views/FleetMapView.tsx
+@@ -1 +1 @@
+-import React, { useMemo } from 'react';
++import React, { useEffect, useMemo, useState } from 'react';
+@@ -2,0 +3 @@ import { ExternalLink, Search } from 'lucide-react';
++import { lastPositions, positionAge } from '../services/telemetry';
+@@ -20,0 +22,6 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
++  const [now, setNow] = useState(Date.now);
++  useEffect(() => {
++    const id = window.setInterval(() => setNow(Date.now()), 1000);
++    return () => window.clearInterval(id);
++  }, []);
++  const positions = useMemo(() => lastPositions(state.telemetryEvents || [], projectId), [state.telemetryEvents, projectId]);
+@@ -26 +33 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
+-      .filter((v) => status === 'Todos' || v.status === status)
++      .filter((v) => (!v.projectId || v.projectId === projectId) && (status === 'Todos' || v.status === status || status === 'Fuera de servicio' && v.status === 'Pendiente de liberación'))
+@@ -37 +44 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
+-        <p className="mt-1 text-sm text-slate-600">Sin ubicaciones registradas.</p>
++        <p className="mt-1 text-sm text-slate-600">{vehicles.filter(({vehicle}) => positions.has(vehicle.id)).length} de {vehicles.length} equipos con posición transmitida.</p>
+@@ -65 +72,3 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
+-          {vehicles.map(({ vehicle, project, operator }) => (
++          {vehicles.map(({ vehicle, project, operator }) => {
++            const position = positions.get(vehicle.id);
++            return (
+@@ -72 +81,7 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
+-                  <span className="block text-xs text-slate-600">{vehicle.clientProject?.trim() ? 'Proyecto asignado · ' + project : 'Sin proyecto asignado'} · Sin ubicación registrada</span>
++                  <span className="block text-xs text-slate-600">{vehicle.clientProject?.trim() ? 'Proyecto asignado · ' + project : 'Sin proyecto asignado'}</span>
++                  {position ? <span className="block text-xs text-slate-700">
++                    <span className="block font-mono">GPS {position.latitude!.toFixed(6)}, {position.longitude!.toFixed(6)}</span>
++                    <time dateTime={position.recordedAt}>{new Date(position.recordedAt).toLocaleString('es-PA', {timeZone:state.settings.timezone || 'America/Panama', timeZoneName:'short'})}</time>
++                    {' · Antigüedad '+positionAge(position.recordedAt,now)}
++                    <span className="block">Fuente {position.sourceId} · {position.externalAssetId} · {position.eventId}</span>
++                  </span> : <span className="block text-xs text-slate-500">Sin ubicación registrada</span>}
+@@ -82 +97 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
+-          ))}
++          );})}
+diff --git a/src/views/InspectionsView.tsx b/src/views/InspectionsView.tsx
+index 8525aef..047b051 100644
+--- a/src/views/InspectionsView.tsx
++++ b/src/views/InspectionsView.tsx
+@@ -6,0 +7,3 @@ import { openInspectionIssues } from '../utils/inspectionIssues';
++import { requireClient } from '../services/supabasePilot';
++import { applySubmitInspection, type SubmitInspectionInput } from '../store/inspections';
++import { activeCatalogKey, catalogKey, enqueueInspection, flushInspections, offlineCatalog } from '../utils/inspectionOutbox';
+@@ -58 +61 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+-  const { state, authUser, cloudSyncStatus, can, submitInspection, addInspectionForm, addInspectionAssignment, archiveInspectionAssignment } = useFleet();
++  const { state, authUser, cloudSyncStatus, can, syncNowToCloud, addInspectionForm, addInspectionAssignment, archiveInspectionAssignment } = useFleet();
+@@ -141,0 +145,41 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
++  const projectId=state.settings.activeProjectId;
++  const userId=authUser?.uid;
++  const mayInspect=can('inspection:submit');
++  const [queued,setQueued]=useState(0);
++  useEffect(()=>{
++    if (!userId || !mayInspect || cloudSyncStatus !== 'synced') return;
++    void writeDeviceRecord(catalogKey(projectId,userId),offlineCatalog(state))
++      .then(()=>writeDeviceRecord(activeCatalogKey(userId),projectId))
++      .catch(()=>setDraftStatus('No se pudo preparar la captura sin conexión.'));
++  },[projectId,userId,mayInspect,cloudSyncStatus,state.vehicles,state.contacts,state.inspectionForms]);
++  const syncRef=React.useRef(syncNowToCloud);
++  syncRef.current=syncNowToCloud;
++  useEffect(()=>{
++    if (!userId || !mayInspect) return;
++    let disposed=false, busy=false;
++    const send=async()=>{
++      if(disposed || busy || !navigator.onLine) return;
++      busy=true;
++      try {
++        const outcome=await flushInspections(projectId,userId,async input=>{
++          if(disposed) throw Error('La sesión cambió.');
++          const {data,error}=await requireClient().functions.invoke('fleet-capture',{body:{projectId,kind:'inspection',input}});
++          if(error) {
++            const detail=await error.context?.json?.().catch(()=>undefined);
++            throw Error(detail?.error || 'No se recibió acuse. El envío sigue en este dispositivo.');
++          }
++          return data;
++        });
++        if(disposed) return;
++        if(outcome.confirmed.length) {
++          setDraftStatus('Confirmado en el servidor · '+outcome.confirmed.map(r=>r.code).join(', '));
++          await syncRef.current('Inspecciones actualizadas');
++        }
++        if(outcome.errors.length) setDraftStatus('Pendiente de revisión o reintento · '+outcome.errors.join(' / '));
++      } catch { if(!disposed) setDraftStatus('La cola del dispositivo requiere revisión.'); }
++      finally {busy=false;}
++    };
++    void send();window.addEventListener('online',send);
++    const timer=window.setInterval(send,10000);
++    return ()=>{disposed=true;window.removeEventListener('online',send);window.clearInterval(timer);};
++  },[projectId,userId,mayInspect,queued]);
+@@ -201 +245 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+-      if(cached && (cached.runAttachments?.length || cached.runSignature || cached.runNotes || cached.runOperatorId || Object.keys(cached.responses||{}).length || formId) && availableVehicles.some(v=>v.id===target) && (!formId || cached.runFormId===formId) &&
++      if(cached && !cached.submitted && (cached.runAttachments?.length || cached.runSignature || cached.runNotes || cached.runOperatorId || Object.keys(cached.responses||{}).length || formId) && availableVehicles.some(v=>v.id===target) && (!formId || cached.runFormId===formId) &&
+@@ -246 +290 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+-  const handleSubmitRun = (e: React.FormEvent) => {
++  const handleSubmitRun = async (e: React.FormEvent) => {
+@@ -264 +308,2 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+-    const res = submitInspection({
++    const input:SubmitInspectionInput = {
++      observedAt: new Date().toISOString(),
+@@ -276,7 +321,7 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+-    });
+-
+-    if (!res.ok) {
+-      setRunError(res.error || 'Error al registrar inspección.');
+-      return;
+-    }
+-    void writeDeviceRecord(draftPrefix+runVehicleId,{...draft,submitted:true}).catch(()=>setDraftStatus('Revisa el respaldo local.'));
++    };
++    if(!userId || !mayInspect) {setRunError('Inicia sesión con permiso de inspección.'); return;}
++    const {result} = applySubmitInspection(state,input);
++    if(!result.ok) {setRunError(result.error || 'Inspección inválida.');return;}
++    try {await enqueueInspection(projectId,userId,input);}
++    catch {setRunError('No se guardó el envío. Conserva esta pantalla abierta e inténtalo de nuevo.');return;}
++    await writeDeviceRecord(draftPrefix+runVehicleId,{...draft,submitted:true}).catch(()=>{});
+@@ -283,0 +329 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
++    setQueued(n=>n+1);
+@@ -645 +691 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+-      {draftStatus && !runOpen && <p role="status" className="rounded border p-2 text-sm">{draftStatus === 'Pendiente de sincronizar' && cloudSyncStatus === 'synced' ? 'Confirmado en el servidor' : draftStatus}</p>}
++      {draftStatus && !runOpen && <p role="status" className="rounded border p-2 text-sm">{draftStatus}</p>}
+diff --git a/src/views/IssuesView.tsx b/src/views/IssuesView.tsx
+index eb85598..657746b 100644
+--- a/src/views/IssuesView.tsx
++++ b/src/views/IssuesView.tsx
+@@ -0,0 +1 @@
++import { waitingIssueIds } from '../utils/inspectionIssues';
+@@ -170,3 +171 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+-  const waitingOrders = state.workOrders.filter(order => order.status === 'Esperando repuestos');
+-  const waitingIds = new Set(waitingOrders.flatMap(order => order.linkedIssueIds ?? []));
+-  const waitingOrderIds = new Set(waitingOrders.map(order => order.id));
++  const waitingIds = useMemo(() => waitingIssueIds(state),[state.issues,state.workOrders,state.vehicles,state.settings.activeProjectId]);
+@@ -176 +175 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+-    if (value === 'repuesto') return (waitingIds.has(issue.id) || (issue.workOrderId && waitingOrderIds.has(issue.workOrderId))) && (issue.status === 'Abierta' || issue.status === 'En atención');
++    if (value === 'repuesto') return waitingIds.has(issue.id);
+diff --git a/src/views/JobsView.tsx b/src/views/JobsView.tsx
+index d994c3a..34b2797 100644
+--- a/src/views/JobsView.tsx
++++ b/src/views/JobsView.tsx
+@@ -44 +44 @@ export const JobsView: React.FC<JobsViewProps> = ({ initialSubTab, onNavigate })
+-    endJobAssignment, can, confirmDailyValuation, cloudSyncStatus,
++    endJobAssignment, can, confirmDailyValuation, saveValuationRoster, authorizeValuationException, cloudSyncStatus,
+@@ -463 +463,2 @@ export const JobsView: React.FC<JobsViewProps> = ({ initialSubTab, onNavigate })
+-          report={valorizacionData} syncStatus={cloudSyncStatus} canConfirm={can('operations:approve_shift')}
++          report={valorizacionData} onSaveRoster={saveValuationRoster} onExcept={authorizeValuationException}
++          syncStatus={cloudSyncStatus} canConfirm={can('operations:approve_shift')}
+diff --git a/src/views/OperationsView.tsx b/src/views/OperationsView.tsx
+index 9f66ccd..40acb24 100644
+--- a/src/views/OperationsView.tsx
++++ b/src/views/OperationsView.tsx
+@@ -53 +53 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ onNavigate, init
+-    confirmDailyValuation,
++    confirmDailyValuation, saveValuationRoster, authorizeValuationException,
+@@ -546 +546,2 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ onNavigate, init
+-        syncStatus={cloudSyncStatus} canConfirm={can('operations:approve_shift')}
++        onSaveRoster={saveValuationRoster} onExcept={authorizeValuationException}
++          syncStatus={cloudSyncStatus} canConfirm={can('operations:approve_shift')}
+diff --git a/src/views/PartsView.tsx b/src/views/PartsView.tsx
+index f362cb5..55cfbbd 100644
+--- a/src/views/PartsView.tsx
++++ b/src/views/PartsView.tsx
+@@ -0,0 +1 @@
++import {CycleCountPanel} from '../components/CycleCountPanel';
+@@ -72,0 +74 @@ export const PartsView: React.FC<PartsViewProps> = ({
++  const [countOpen,setCountOpen] = useState(false);
+@@ -182,0 +185 @@ export const PartsView: React.FC<PartsViewProps> = ({
++  if (countOpen) return <CycleCountPanel close={()=>setCountOpen(false)}/>;
+@@ -670,0 +674 @@ export const PartsView: React.FC<PartsViewProps> = ({
++          {can('parts:manage') && <button className="rounded border px-2 py-1 text-xs" onClick={()=>setCountOpen(true)}>Conteo cíclico</button>}
+diff --git a/src/views/PurchasingView.tsx b/src/views/PurchasingView.tsx
+index 09f38c2..507e809 100644
+--- a/src/views/PurchasingView.tsx
++++ b/src/views/PurchasingView.tsx
+@@ -0,0 +1 @@
++import { approvalProblem } from '../utils/purchaseControls';
+@@ -106 +107 @@ function isDraftStatus(status: PurchaseOrder['status']): boolean {
+-type PurchaseOrderBucket = 'all' | 'approvedPending' | 'partial' | 'pending' | 'completed';
++type PurchaseOrderBucket = 'all' | 'approvedPending' | 'partial' | 'pending' | 'review' | 'completed';
+@@ -110 +111,2 @@ function classifyPurchaseOrderBucket(
+-): 'approvedPending' | 'partial' | 'pending' | 'completed' {
++): 'approvedPending' | 'partial' | 'pending' | 'review' | 'completed' {
++  if (po.invoiceChecks?.at(-1)?.issues.length) return 'review';
+@@ -133 +135 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-    state,
++    state, authUser,
+@@ -417,0 +420 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++    const review: PurchaseOrder[] = [];
+@@ -423,0 +427 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++      else if (bucket === 'review') review.push(po);
+@@ -434,0 +439 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++      review: { orders: review, total: sumTotal(review) },
+@@ -444,0 +450 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++    if (activeBucket === 'review') return orderBuckets.review.orders;
+@@ -693 +699 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-      amount: Number(invoiceForm.total) || undefined,
++      amount: invoiceForm.total.trim() ? Number(invoiceForm.total) : undefined,
+@@ -707 +713 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-      amount: Number(paymentForm.amount) || undefined,
++      amount: paymentForm.amount.trim() ? Number(paymentForm.amount) : undefined,
+@@ -1435,2 +1441,2 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-        <CountFilters options={countStatuses(state.purchaseOrders, ['all','pending','approvedPending','partial','completed'] as const,
+-          po => classifyPurchaseOrderBucket(po), {all:'Todas',pending:'Por aprobar',approvedPending:'Por recibir',partial:'Parciales',completed:'Finalizadas'})}
++        <CountFilters options={countStatuses(state.purchaseOrders, ['all','pending','approvedPending','partial','review','completed'] as const,
++          po => classifyPurchaseOrderBucket(po), {all:'Todas',pending:'Por aprobar',approvedPending:'Por recibir',partial:'Parciales',review:'Facturas en revisión',completed:'Finalizadas'})}
+@@ -1451,0 +1458 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++              : activeBucket === 'review' ? 'Facturas en revisión'
+@@ -1477,0 +1485 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++              : activeBucket === 'review' ? 'No hay facturas en revisión.'
+@@ -1504,0 +1513 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++              const invoiceIssues = po.invoiceChecks?.at(-1)?.issues ?? [];
+@@ -1521,2 +1530,2 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-              const canApproveNow =
+-                can('purchasing:approve') && draft && !isManualVendorDraft;
++              const approvalBlock = draft && approvalProblem(po, {id:authUser?.uid ?? '',name:state.settings.activeUserName});
++              const canApproveNow = can('purchasing:approve') && draft && !approvalBlock;
+@@ -1530,3 +1539,2 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-                !po.invoiceNumber &&
+-                (po.status === 'Recibida en Almacén' ||
+-                  (po.status === 'Recibida parcial' && receipt.totalReceived > 0));
++                ((!po.invoiceReconciled && ['Aprobada','Recibida parcial','Recibida en Almacén'].includes(po.status)) ||
++                 (po.status === 'Facturada / Por Pagar' && !po.invoiceChecks?.length));
+@@ -1534 +1542 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-                can('purchasing:pay') && po.status === 'Facturada / Por Pagar';
++                can('purchasing:pay') && po.status === 'Facturada / Por Pagar' && po.invoiceReconciled && !!po.invoiceChecks?.length;
+@@ -1612,0 +1621,5 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++                  {invoiceIssues.length > 0 && <div role="status" className="rounded bg-amber-50 p-2 text-sm text-amber-950">
++                    <strong>Factura en revisión · pago bloqueado</strong>
++                    <ul className="ml-5 list-disc">{invoiceIssues.map((issue,index) => <li key={index}>{issue}</li>)}</ul>
++                  </div>}
++                  {draft && approvalBlock && !isManualVendorDraft && can('purchasing:approve') && <p className="text-xs text-amber-900">{approvalBlock}</p>}
+@@ -1737 +1750 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-                          <span>Vincular factura</span>
++                          <span>{po.invoiceNumber ? 'Revisar factura' : 'Vincular factura'}</span>
+@@ -2297 +2310 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+-              key: 'approvedPending' | 'partial' | 'pending' | 'completed';
++              key: 'approvedPending' | 'partial' | 'pending' | 'review' | 'completed';
+@@ -2319,0 +2333 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
++              { key:'review',title:'Facturas en revisión',badgeClass:'bg-amber-100 text-amber-900',orders:orderBuckets.review.orders },
+diff --git a/src/views/RemindersView.tsx b/src/views/RemindersView.tsx
+index d00a459..33c98f4 100644
+--- a/src/views/RemindersView.tsx
++++ b/src/views/RemindersView.tsx
+@@ -0,0 +1 @@
++import { NewServiceReminderForm } from '../components/NewServiceReminderForm';
+@@ -12,0 +14 @@ import { remindersForRoute } from '../utils/fleetCohorts';
++import { PmDeferralDialog } from '../components/PmDeferralDialog';
+@@ -22,0 +25,2 @@ import {
++  pmDueLabel,
++  pmIntervalLabel,
+@@ -46 +49,0 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-    snoozeServiceReminder,
+@@ -72,0 +76 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
++  const [deferId, setDeferId] = useState('');
+@@ -86,14 +89,0 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-  const [srvDraft, setSrvDraft] = useState({
+-    vehicleId: state.vehicles[0]?.id || '',
+-    serviceTask: '',
+-    intervalKm: 10000,
+-    intervalHrs: 250,
+-    intervalMonths: 3,
+-    soonThresholdKm: 1000,
+-    soonThresholdHrs: 40,
+-    soonThresholdDays: 14,
+-    lastCompletedDate: todayIso(),
+-    lastCompletedKm: state.vehicles[0]?.odometerKm || 0,
+-    lastCompletedHrs: state.vehicles[0]?.horometerHrs || 0,
+-  });
+-
+@@ -120,5 +110 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-      description: `Generada desde programa PM (${
+-        rem.nextDueHrs
+-          ? `${rem.nextDueHrs} h`
+-          : `${rem.nextDueKm.toLocaleString('es-PA')} km`
+-      } / ${rem.nextDueDate}).`,
++      description: 'Generada desde programa PM · ' + pmDueLabel(rem, state.settings.distanceUnit),
+@@ -140,17 +125,0 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-  const handleCreateService = (e: React.FormEvent) => {
+-    e.preventDefault();
+-    if (!srvDraft.serviceTask.trim()) return;
+-    const res = addServiceReminder({
+-      ...srvDraft,
+-      intervalKm: Number(srvDraft.intervalKm),
+-      intervalMonths: Number(srvDraft.intervalMonths),
+-      soonThresholdKm: Number(srvDraft.soonThresholdKm),
+-      soonThresholdDays: Number(srvDraft.soonThresholdDays),
+-      lastCompletedKm: Number(srvDraft.lastCompletedKm),
+-    });
+-    if (res.ok) {
+-      setCreateServiceOpen(false);
+-      setSrvDraft({ ...srvDraft, serviceTask: '' });
+-    }
+-  };
+-
+@@ -308,0 +278,5 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
++                const margin = computed.status === 'Falta último PM' ? '' : [
++                  typeof computed.remainingHrs === 'number' && formatHours(computed.remainingHrs),
++                  typeof computed.remainingKm === 'number' && formatDistance(computed.remainingKm, state.settings.distanceUnit),
++                  Number.isFinite(computed.remainingDays) && computed.remainingDays + ' días',
++                ].filter(Boolean).join(' · ');
+@@ -340,0 +315,3 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
++                      {rem.serviceProgramId && <div className="text-[11px] text-slate-600" title={rem.serviceProgramTaskId}>
++                        {state.servicePrograms.find(p => p.id === rem.serviceProgramId)?.name || rem.serviceProgramId}
++                      </div>}
+@@ -343,2 +320 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-                      {rem.intervalHrs ? `${rem.intervalHrs}h` : formatDistance(rem.intervalKm, state.settings.distanceUnit)}
+-                      {rem.intervalMonths > 0 && ` / ${rem.intervalMonths}m`}
++                      {pmIntervalLabel(rem, state.settings.distanceUnit)}
+@@ -347,0 +324,12 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
++                      {rem.deferrals?.length ? <details onClick={e => e.stopPropagation()} className="mt-1 text-xs">
++                        <summary className="cursor-pointer">Prórrogas ({rem.deferrals.length})</summary>
++                        {rem.deferrals.map(d => <p key={d.recordedAt} className="mt-1 whitespace-normal">
++                          {d.actorName} · {formatDate(d.recordedAt)} · {d.reason}. Reactivación {formatDate(d.until)}.
++                          {' Estado original: '}{d.originalStatus}{[
++                            d.overdueHrs != null && d.overdueHrs + ' h', d.overdueKm != null && d.overdueKm + ' km',
++                            d.overdueDays != null && d.overdueDays + ' días',
++                          ].filter(Boolean).map((v,i) => (i ? ', ' : ' · Atraso: ') + v)}
++                        </p>)}
++                      </details> : rem.snoozedUntil && computed.status === 'Pospuesto' ?
++                        <div className="text-xs">Reactivación {formatDate(rem.snoozedUntil)} · Registro anterior</div> : null}
++                      {margin && <div className="mt-1 text-[11px] tabular-nums text-slate-600 sm:hidden">Margen · {margin}</div>}
+@@ -351 +339 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-                      {computed.status !== 'Falta último PM' && rem.nextDueDate ? formatDate(rem.nextDueDate) : '—'}
++                      {computed.status !== 'Falta último PM' ? pmDueLabel(rem, state.settings.distanceUnit) : '—'}
+@@ -354,13 +342,3 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-                      {typeof computed.remainingHrs === 'number' ? (
+-                        <span className={computed.remainingHrs <= 0 ? 'font-semibold text-red-700' : 'text-slate-700'}>
+-                          {computed.remainingHrs >= 0
+-                            ? `${formatHours(computed.remainingHrs)}`
+-                            : `-${formatHours(Math.abs(computed.remainingHrs))}`}
+-                        </span>
+-                      ) : computed.status !== 'Falta último PM' && rem.intervalKm > 0 ? (
+-                        <span className={computed.remainingKm <= 0 ? 'font-semibold text-red-700' : 'text-slate-700'}>
+-                          {computed.remainingKm >= 0
+-                            ? `${formatDistance(computed.remainingKm, state.settings.distanceUnit)}`
+-                            : `-${formatDistance(Math.abs(computed.remainingKm), state.settings.distanceUnit)}`}
+-                        </span>
+-                      ) : '—'}
++                      <span className={computed.status === 'Vencido' ? 'font-semibold text-red-700' : 'text-slate-700'}>
++                        {margin || '—'}
++                      </span>
+@@ -424 +402 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-                            label: 'Posponer 14 días',
++                            label: 'Posponer preventivo',
+@@ -426,2 +404,2 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-                            disabled: !can('reminder:manage'),
+-                            onClick: () => snoozeServiceReminder(rem.id, 14),
++                            disabled: !can('reminder:manage') || computed.status === 'Pospuesto',
++                            onClick: () => setDeferId(rem.id),
+@@ -671,0 +650,2 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
++      {deferId && <PmDeferralDialog id={deferId} onClose={() => setDeferId('')}/>}
++
+@@ -696,75 +676,2 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-        <form id="create-service-rem-form" onSubmit={handleCreateService} className="space-y-4 text-xs">
+-          <div>
+-            <label className="block font-medium text-slate-700">Activo *</label>
+-            <select
+-              value={srvDraft.vehicleId}
+-              onChange={(e) => {
+-                const v = state.vehicles.find((x) => x.id === e.target.value);
+-                setSrvDraft({
+-                  ...srvDraft,
+-                  vehicleId: e.target.value,
+-                  lastCompletedKm: v?.odometerKm || 0,
+-                });
+-              }}
+-              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3"
+-            >
+-              {state.vehicles.map((v) => (
+-                <option key={v.id} value={v.id}>
+-                  {v.code} · {v.name}
+-                </option>
+-              ))}
+-            </select>
+-          </div>
+-          <div>
+-            <label className="block font-medium text-slate-700">Tarea de servicio *</label>
+-            <input
+-              type="text"
+-              required
+-              value={srvDraft.serviceTask}
+-              onChange={(e) => setSrvDraft({ ...srvDraft, serviceTask: e.target.value })}
+-              placeholder="Ej. Cambio de aceite y filtro de transmisión"
+-              className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3"
+-            />
+-          </div>
+-          <div className="grid grid-cols-2 gap-3">
+-            <div>
+-              <label className="block font-medium text-slate-700">Intervalo (km)</label>
+-              <input
+-                type="number"
+-                min={1000}
+-                value={srvDraft.intervalKm}
+-                onChange={(e) => setSrvDraft({ ...srvDraft, intervalKm: Number(e.target.value) })}
+-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono"
+-              />
+-            </div>
+-            <div>
+-              <label className="block font-medium text-slate-700">Intervalo (meses)</label>
+-              <input
+-                type="number"
+-                min={1}
+-                value={srvDraft.intervalMonths}
+-                onChange={(e) => setSrvDraft({ ...srvDraft, intervalMonths: Number(e.target.value) })}
+-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono"
+-              />
+-            </div>
+-            <div>
+-              <label className="block font-medium text-slate-700">Último servicio (km)</label>
+-              <input
+-                type="number"
+-                min={0}
+-                value={srvDraft.lastCompletedKm}
+-                onChange={(e) => setSrvDraft({ ...srvDraft, lastCompletedKm: Number(e.target.value) })}
+-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono"
+-              />
+-            </div>
+-            <div>
+-              <label className="block font-medium text-slate-700">Última fecha</label>
+-              <input
+-                type="date"
+-                value={srvDraft.lastCompletedDate}
+-                onChange={(e) => setSrvDraft({ ...srvDraft, lastCompletedDate: e.target.value })}
+-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono"
+-              />
+-            </div>
+-          </div>
+-        </form>
++        <NewServiceReminderForm vehicles={state.vehicles} timezone={state.settings.timezone}
++          onSave={addServiceReminder} onCreated={() => setCreateServiceOpen(false)}/>
+diff --git a/src/views/ReportsView.tsx b/src/views/ReportsView.tsx
+index fb95326..bae7c6e 100644
+--- a/src/views/ReportsView.tsx
++++ b/src/views/ReportsView.tsx
+@@ -0,0 +1 @@
++import { ReplacementAnalysis } from '../components/ReplacementAnalysis';
+@@ -27,0 +29 @@ import { CostDetail, costNames, type CostSelection } from '../components/CostDet
++import { DecisionSupport } from '../components/DecisionSupport';
+@@ -40 +42,2 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+-  const [operational,setOperational] = useState(false);
++  const [reportTab,setReportTab] = useState('Costos');
++  const operational = reportTab !== 'Costos';
+@@ -118,2 +121,2 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+-      <div className="flex gap-1 text-xs">{['Costos','Reportes operativos'].map((label,i)=>
+-        <button key={label} aria-pressed={operational===Boolean(i)} onClick={()=>setOperational(Boolean(i))}
++      <div className="flex flex-wrap gap-1 text-xs">{['Costos','Reportes operativos','Conservar o reemplazar','Apoyo a decisiones'].map(label=>
++        <button key={label} aria-pressed={reportTab===label} onClick={()=>setReportTab(label)}
+@@ -121 +124 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+-      {operational ? <OperationalReports initial={{kind:'pm',from,to,group:group || 'Todos',asset:''}}/> : <>
++      {reportTab === 'Apoyo a decisiones' ? <DecisionSupport key={state.settings.activeProjectId}/> : reportTab === 'Conservar o reemplazar' ? <ReplacementAnalysis vehicles={tcoRows.map(row=>row.veh)} currency={state.settings.currency} project={state.settings.projectCode}/> : operational ? <OperationalReports initial={{kind:'pm',from,to,group:group || 'Todos',asset:''}}/> : <>
+diff --git a/src/views/VehicleDetailView.tsx b/src/views/VehicleDetailView.tsx
+index e2e384b..19f2106 100644
+--- a/src/views/VehicleDetailView.tsx
++++ b/src/views/VehicleDetailView.tsx
+@@ -0,0 +1 @@
++import { PmDeferralDialog } from '../components/PmDeferralDialog';
+@@ -12,0 +14 @@ import { isOpenCritical, releaseBlocker } from '../utils/dispatchRelease';
++import { formatVehicleAmount } from '../utils/vehicleFinancials';
+@@ -93,0 +96,2 @@ import {
++  pmDueLabel,
++  pmIntervalLabel,
+@@ -163 +166,0 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-    snoozeServiceReminder,
+@@ -250,0 +254 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
++  const [deferId, setDeferId] = useState('');
+@@ -1158 +1162,6 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                          value: formatCurrency(vehicle.purchaseCost, state.settings.currency),
++                          value: formatVehicleAmount(vehicle.purchaseCost, state.settings.currency),
++                          type: 'mono',
++                        },
++                        {
++                          label: 'Valor residual estimado al fin de vida',
++                          value: formatVehicleAmount(vehicle.estimatedResaleValue, state.settings.currency),
+@@ -1442 +1451 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                                  {formatDate(rem.nextDueDate)}
++                                  {computed.status === 'Falta último PM' ? '—' : pmDueLabel(rem, state.settings.distanceUnit)}
+@@ -1516 +1525 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                                      snoozeServiceReminder(rem.id, 14);
++                                      setDeferId(rem.id);
+@@ -1521 +1530 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                                    Posponer 14 días
++                                    Posponer preventivo
+@@ -1952,2 +1961 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                            Cada {formatDistance(rem.intervalKm, state.settings.distanceUnit)} o{' '}
+-                            {rem.intervalMonths} meses
++                            Cada {pmIntervalLabel(rem, state.settings.distanceUnit)}
+@@ -1961,2 +1969 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                            Próx: {formatDistance(rem.nextDueKm, state.settings.distanceUnit)} ·{' '}
+-                            {formatDate(rem.nextDueDate)}
++                            Vence · {pmDueLabel(rem, state.settings.distanceUnit)}
+@@ -2089 +2096 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                            <button onClick={()=>toggleVoidMeterReading(mr.id)}>{mr.voided ? 'Restaurar lectura' : 'Anular lectura'}</button></details>} {!mr.voided && <EditRecordButton kind="meterReadings" id={mr.id} label="Corregir"/>}</td>
++                            <button onClick={()=>toggleVoidMeterReading(mr.id,!mr.voided)}>{mr.voided ? 'Restaurar lectura' : 'Anular lectura'}</button></details>} {!mr.voided && <EditRecordButton kind="meterReadings" id={mr.id} label="Corregir"/>}</td>
+@@ -3180,0 +3188 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
++      {deferId && <PmDeferralDialog id={deferId} onClose={() => setDeferId('')}/>}
+diff --git a/src/views/WorkOrdersView.tsx b/src/views/WorkOrdersView.tsx
+index 3fa7e5c..d35c3ad 100644
+--- a/src/views/WorkOrdersView.tsx
++++ b/src/views/WorkOrdersView.tsx
+@@ -0,0 +1 @@
++import { TechnicianAgenda, FailureActionPanel } from '../components/WorkshopPlanning';
+@@ -515,0 +517,2 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
++            <TechnicianAgenda key={'plan-' + selectedWo.id} order={selectedWo} onOpen={onSelectWorkOrder}/>
++            <FailureActionPanel key={'failure-' + selectedWo.id} order={selectedWo}/>
+@@ -1450,0 +1454 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
++          <TechnicianAgenda onOpen={onSelectWorkOrder}/>
+diff --git a/tests/operationalIntegrity.test.ts b/tests/operationalIntegrity.test.ts
+index dcb1b88..b3af0e3 100644
+--- a/tests/operationalIntegrity.test.ts
++++ b/tests/operationalIntegrity.test.ts
+@@ -0,0 +1 @@
++import { scheduledDay } from './tmfRosterFixture';
+@@ -69 +70 @@ test('daily valuation and export use the same accepted parts and signed, dated r
+-  const s=base();s.vehicles=[vehicle];
++  const s=base();s.vehicles=[vehicle];s.tmfDailyRosters=[scheduledDay(day,vehicle.id)];
+diff --git a/tests/shiftHandoff.test.ts b/tests/shiftHandoff.test.ts
+index 4a396b0..2075aa7 100644
+--- a/tests/shiftHandoff.test.ts
++++ b/tests/shiftHandoff.test.ts
+@@ -0,0 +1 @@
++import { scheduledDay } from './tmfRosterFixture';
+@@ -14 +15 @@ function example(){
+-  return {...s,vehicles:[{id:'veh-ex409',code:'EX409',type:'Excavadora',status:'En taller',horometerHrs:10,odometerKm:0,meterMode:'horometro'}],
++  return {...s,tmfDailyRosters:[scheduledDay(day,'veh-ex409')],vehicles:[{id:'veh-ex409',code:'EX409',type:'Excavadora',status:'En taller',horometerHrs:10,odometerKm:0,meterMode:'horometro'}],
+diff --git a/tests/tmfValuationEstimate.test.ts b/tests/tmfValuationEstimate.test.ts
+index da4b961..fca6f8f 100644
+--- a/tests/tmfValuationEstimate.test.ts
++++ b/tests/tmfValuationEstimate.test.ts
+@@ -0,0 +1 @@
++import { scheduledDay } from './tmfRosterFixture';
+@@ -65,0 +67 @@ test('la aprobación usa las horas oficiales y pierde vigencia si cambia el part
++  snapshot.tmfDailyRosters = [scheduledDay(tomorrow,dz.id)];
+@@ -72,0 +75,65 @@ test('la aprobación usa las horas oficiales y pierde vigencia si cambia el part
++
++test('el programa aprobado controla cada equipo y turno y las excepciones conservan su respaldo sin sumar horas', async () => {
++  const {saveTmfException,saveTmfRoster} = await import('../src/utils/tmfDailyRoster');
++  const at=afterDeadline.toISOString();
++  const all=vehicles.flatMap(v => [0,1,2].map(i => ({...part(v,tomorrow,i,i,i+1,1,10*vehicles.indexOf(v)+i),status:'Aceptado' as const, acceptedRateUsd:40})));
++  let s=state(all.slice(0,3));
++  s.settings={...s.settings, activeRole:'supervisor', activeUserName:'Supervisión 01'};
++  const schedule=scheduledDay(tomorrow,...vehicles.map(v => v.id));
++  const calc=(current: FleetState) => dailyTmfValuation(current,tomorrow,afterDeadline);
++  assert.equal(calc(s).rosterReady,false);
++  s.tmfDailyRosters=[{...schedule,date:day},{...schedule,projectId:'otra-obra'}];
++  assert.equal(calc(s).rosterReady,false);
++  s=saveTmfRoster(s,tomorrow,undefined,schedule.slots,'Programa 004',at);
++  const sId=calc(s).schedule!.id;
++  assert.deepEqual(calc(s).missing.map(x=>[x.code,x.label]),[['DZ212','Día'],['DZ212','Tarde'],['DZ212','Noche']]);
++  assert.throws(()=>confirmTmfDay(s,tomorrow,calc(s).signature,at));
++  s={...s,shiftDispatches:all.slice(0,5)};
++  const lastSlot=calc(s).missing[0];
++  const doc={id:'pdf-3',projectId:'tmf-panama',vehicleId:lastSlot.vehicleId,name:'A-3.pdf',sha256:'a'.repeat(64)};
++  assert.deepEqual(calc(s).missing.map(x=>[x.code,x.label]),[['DZ212','Noche']]);
++  assert.throws(()=>confirmTmfDay(s,tomorrow,calc(s).signature,at));
++  assert.throws(()=>saveTmfException(s,tomorrow,sId,lastSlot,'Permiso del cliente','',doc,at));
++  assert.throws(()=>saveTmfException({...s,settings:{...s.settings,activeRole:'readonly'}},tomorrow,sId,lastSlot,'Permiso','A-3',doc,at));
++  assert.throws(()=>saveTmfException(s,tomorrow,sId,lastSlot,'Permiso','A-3',{...doc,vehicleId:vehicles[0].id},at));
++  const excepted=saveTmfException(s,tomorrow,sId,lastSlot,'Suspensión del cliente','A-3',doc,at);
++  assert.strictEqual(saveTmfException(excepted,tomorrow,sId,lastSlot,'Suspensión del cliente','A-3',doc,at),excepted);
++  const er=calc(excepted);
++  assert.deepEqual([er.eligible, er.hours, er.amount],[true,5,200]);
++  assert.deepEqual([er.slots.at(-1)!.exception?.approvedBy,er.slots.at(-1)!.exception?.approvedAt],['Supervisión 01',at]);
++  assert.equal(calc(JSON.parse(JSON.stringify(confirmTmfDay(excepted,tomorrow,er.signature,at)))).closed,true);
++  const changedSchedule=saveTmfRoster(excepted,tomorrow,sId,schedule.slots,'Revisión 005',at);
++  assert.equal(calc(changedSchedule).eligible,false);
++  assert.throws(()=>saveTmfRoster(changedSchedule,tomorrow,sId,schedule.slots,'Conflicto',at));
++  const full={...s,shiftDispatches:all};
++  assert.deepEqual([calc(full).eligible,calc(full).hours,calc(full).amount],[true,6,240]);
++  const signed=confirmTmfDay(full,tomorrow,calc(full).signature,at);
++  assert.strictEqual(confirmTmfDay(signed,tomorrow,calc(signed).signature,at),signed);
++  const duplicate={...full,shiftDispatches:[...all,{...all[5],id:'otro',startHorometer:20,endHorometer:21}]};
++  assert.equal(calc(duplicate).eligible,false);
++  assert.equal(calc({...full,tmfDailyRosters:[{...schedule,slots:[schedule.slots[0]]}]}).eligible,false);
++  const oneShift={...full,shiftDispatches:all.slice(0,1),tmfDailyRosters:[{...schedule,slots:[schedule.slots[0]]}]};
++  assert.equal(calc(oneShift).eligible,true);
++});
++
++test('la corrección documentada de una lectura vinculada reabre el corte y conserva ambas firmas', async () => {
++  const {applyRecordEdit}=await import('../src/utils/recordEditing');
++  const {reconcileApprovedTmfMeters}=await import('../src/utils/tmfShiftMeters');
++  const at=afterDeadline.toISOString();
++  const raw=state([0,1,2].map(i=>({...part(vehicles[0],tomorrow,i,10+i,11+i,1,i),masterShiftKey:undefined,status:'Aceptado' as const, acceptedRateUsd:40})));
++  raw.settings={...raw.settings,activeRole:'gerencia',activeUserName:'Supervisión QA'};
++  raw.tmfDailyRosters=[scheduledDay(tomorrow,vehicles[0].id)];
++  const s=reconcileApprovedTmfMeters(raw);
++  const assess=(current:FleetState)=>dailyTmfValuation(current,tomorrow,afterDeadline);
++  const original=confirmTmfDay(s,tomorrow,assess(s).signature,at);
++  assert.equal(assess(original).closed,true);
++  const edited=applyRecordEdit(original,'meterReadings','mr-qa-part-2',{valueHrs:{before:13,after:'12.5'}},'Acta COR-9').state;
++  const changed=assess(edited);
++  assert.deepEqual([changed.closed,changed.eligible,changed.hours,changed.amount],[false,true,2.5,100]);
++  assert.throws(()=>confirmTmfDay(edited,tomorrow,assess(original).signature,at));
++  assert.equal(edited.meterReadings.find(r=>r.id==='mr-qa-part-2')?.shiftCorrections?.[0].reason,'Acta COR-9');
++  const signed=confirmTmfDay(edited,tomorrow,changed.signature,at);
++  assert.deepEqual(signed.tmfDailyClosures!.map(s=>s.totalUsd),[100,120]);
++  assert.equal(assess(JSON.parse(JSON.stringify(signed))).closed,true);
++  assert.equal(assess({...original,tmfDailyRosters:[]}).closed,false);
++});
