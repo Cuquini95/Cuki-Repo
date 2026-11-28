@@ -487,7 +487,7 @@ index 2f4edfd..06b8ccf 100644
 @@ -63,0 +86 @@ export async function getPilotMember(userId: string): Promise<PilotMember | null
 +  if (readOnlyPreview && data) return {...data, role:'readonly', can_pay_purchases:false} as PilotMember;
 diff --git a/src/store/FleetContext.tsx b/src/store/FleetContext.tsx
-index f52bf75..81df943 100644
+index f52bf75..83dc2fe 100644
 --- a/src/store/FleetContext.tsx
 +++ b/src/store/FleetContext.tsx
 @@ -0,0 +1,7 @@
@@ -504,6 +504,9 @@ index f52bf75..81df943 100644
 @@ -12,0 +22,2 @@ import { applyVehicleCollaboration, getFollowedVehicleActivity, getFollowedVehic
 +import { vehicleMoneyColumns, vehicleMoneyInput } from '../utils/vehicleFinancials';
 +import { vehicleRegistration } from '../utils/vehicleRegistration';
+@@ -17 +28 @@ import { useSupabasePilot } from '../hooks/useSupabasePilot';
+-import { PILOT_PROJECT_ID, type CloudUser, type PilotMember } from '../services/supabasePilot';
++import { PILOT_PROJECT_ID, readOnlyPreview, type CloudUser, type PilotMember } from '../services/supabasePilot';
 @@ -80 +91 @@ import {
 -import { recordSupplierQuote, quoteTerms } from '../utils/supplierQuotes';
 +import { recordSupplierQuote, quoteTerms, sameQuoteTerms } from '../utils/supplierQuotes';
@@ -971,6 +974,9 @@ index f52bf75..81df943 100644
 +    return {ok:true, data:{created}};
 @@ -4040,0 +4101 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +      base.settings.fuelEnabled = true;
+@@ -4323 +4384 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-  if (pilot.access === 'denied' && authUser) return <ShiftDesk key={authUser.uid} signOut={signOutCloud}/>;
++  if (!readOnlyPreview && pilot.access === 'denied' && authUser) return <ShiftDesk key={authUser.uid} signOut={signOutCloud}/>;
 @@ -4377,0 +4439 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +        workshopCommand,
 @@ -4385,0 +4448 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre

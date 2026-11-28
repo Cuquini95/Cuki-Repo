@@ -42,7 +42,7 @@
     "src/services/shiftDesk.ts": "f70a438247d9b0400a9b7ab61a327f1862f47152283f710adfaa1d4b9e4b3a12",
     "src/services/supabasePilot.ts": "b1581170493bb523d12f14696c7d4bc9753aa6cdd1d7aff8e8d0b6ca4adde97f",
     "src/services/telemetry.ts": "cbfb1fe99e298045d3564dd28fafe127bd433fdee3adf3468fb0663c91d5f7d3",
-    "src/store/FleetContext.tsx": "c388912a34ae6c640c1351aa8e4ff1a3218d6221d7a48568ad0960ac4b30e9c3",
+    "src/store/FleetContext.tsx": "f204d23f6b602a9f073920d2325759a8916b1160916938e85ec2ff1dae786d6d",
     "src/store/inspections.ts": "0ba8f4d8abec51d040280e19e90eb04c01b556e02dff10dca8f2e0200d231ca7",
     "src/store/operationalActions.ts": "7f9cc8843c0c2edf4a2cb420585a4b02ce2bf9a55a49c27e92736104f06b6203",
     "src/types/fleet.ts": "9755914a8c654c136248a9bcc4e6c35a336d8f60141726bfa87f3a9e1a13d808",

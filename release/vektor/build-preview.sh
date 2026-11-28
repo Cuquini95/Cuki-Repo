@@ -23,6 +23,9 @@ for (const file of manifest.generated) {
 JS
 bun fiscal-check.ts
 bun unit-check.ts
+# The deployment wrapper supplies runtime fixtures with deliberately partial legacy records.
+# Remove the temporary copies after their checks so tsc sees only the application project.
+rm fiscal-check.ts unit-check.ts
 npm run lint
 npm test
 VITE_VEKTOR_READ_ONLY=1 npm run build
