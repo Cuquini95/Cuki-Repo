@@ -12,7 +12,7 @@ index e346cdc..7208a0d 100644
      <link rel="apple-touch-icon" href="/brand/trans-plus-icon.png" />
      <meta name="theme-color" content="#03204a" />
 diff --git a/src/components/Layout.tsx b/src/components/Layout.tsx
-index b3eb599..71d3d4f 100644
+index b3eb599..375fc84 100644
 --- a/src/components/Layout.tsx
 +++ b/src/components/Layout.tsx
 @@ -22,7 +22,6 @@ import {
@@ -23,15 +23,25 @@ index b3eb599..71d3d4f 100644
    Package,
    Plus,
    Receipt,
-@@ -40,6 +39,7 @@ import {
+@@ -40,6 +39,8 @@ import {
    formatVehicleStatus,
  } from '../utils/format';
  import { Modal } from './Modal';
 +import { MobileFleetNav } from './MobileFleetNav';
++import { setFleetViewPreference, useFleetViewPreference, type FleetViewPreference } from '../hooks/useFleetView';
  import { NavigationDrawer, Sidebar, type SidebarItem } from './Sidebar';
  
  interface LayoutProps {
-@@ -504,24 +504,12 @@ export const Layout: React.FC<LayoutProps> = ({
+@@ -490,7 +491,7 @@ export const Layout: React.FC<LayoutProps> = ({
+ 
+   return (
+     <div className="flex h-dvh overflow-hidden bg-[#F7F8F9] text-slate-900">
+-      <aside className={`no-print hidden h-full shrink-0 border-r border-[#031A36] transition-[width] duration-150 lg:block ${sidebarCollapsed ? 'w-[64px]' : 'w-[228px]'}`}>
++      <aside className={`fleet-desktop-sidebar no-print h-full shrink-0 border-r border-[#031A36] transition-[width] duration-150 ${sidebarCollapsed ? 'w-[64px]' : 'w-[228px]'}`}>
+         <Sidebar {...sidebarProps}
+           collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed((value) => !value)} />
+       </aside>
+@@ -504,24 +505,12 @@ export const Layout: React.FC<LayoutProps> = ({
          <header className="fleet-topbar no-print relative z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-5">
            {/* Left: Mobile Menu + Brand Mark + Pill Global Search with "All ▾" Scope */}
            <div className="flex min-w-0 flex-1 items-center gap-3.5">
@@ -58,7 +68,24 @@ index b3eb599..71d3d4f 100644
                <span className="hidden border-l border-brand-200 pl-3 font-display text-[15px] font-bold tracking-tight text-brand-950 xl:block">Trans Plus Flota Panama</span>
              </button>
  
-@@ -999,8 +987,8 @@ export const Layout: React.FC<LayoutProps> = ({
+@@ -593,7 +582,7 @@ export const Layout: React.FC<LayoutProps> = ({
+                   <option value="Fallas">Fallas</option>
+                   <option value="Repuestos">Repuestos</option>
+                 </select>
+-                {searchFocused && <button type="button" className="shrink-0 px-2 text-xs font-medium text-brand-700 sm:hidden"
++                {searchFocused && <button type="button" className="fleet-search-close shrink-0 px-2 text-xs font-medium text-brand-700"
+                   onMouseDown={(event) => event.preventDefault()}
+                   onClick={() => { setSearchFocused(false); searchInputRef.current?.blur(); }}>Cerrar</button>}
+               </div>
+@@ -921,6 +910,7 @@ export const Layout: React.FC<LayoutProps> = ({
+                   </div>
+ 
+                   {/* Cloud Auth Status (B-01 / B-02) */}
++                  <FleetViewSelector />
+                   <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                     <div className="flex items-center justify-between gap-2">
+                       <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+@@ -999,8 +989,8 @@ export const Layout: React.FC<LayoutProps> = ({
            </div>
          </header>
  
@@ -69,7 +96,7 @@ index b3eb599..71d3d4f 100644
            {/* Optional Compact Breadcrumb Bar (hidden on full-bleed detail views & map) */}
            {breadcrumbs.length > 1 &&
              route.section !== 'vehicle-detail' &&
-@@ -1056,7 +1044,7 @@ export const Layout: React.FC<LayoutProps> = ({
+@@ -1056,7 +1046,7 @@ export const Layout: React.FC<LayoutProps> = ({
              </div>
            )}
  
@@ -78,7 +105,7 @@ index b3eb599..71d3d4f 100644
              className={`w-full flex-1 ${
                route.section === 'vehicle-detail' ||
                route.section === 'fleet-map' ||
-@@ -1073,6 +1061,8 @@ export const Layout: React.FC<LayoutProps> = ({
+@@ -1073,6 +1063,8 @@ export const Layout: React.FC<LayoutProps> = ({
              {children}
            </main>
          </div>
@@ -87,12 +114,30 @@ index b3eb599..71d3d4f 100644
        </div>
  
        {/* Primeros Pasos (Get Started X/5) Modal */}
+@@ -1180,3 +1172,16 @@ export const Layout: React.FC<LayoutProps> = ({
+     </div>
+   );
+ };
++
++function FleetViewSelector() {
++  const preference = useFleetViewPreference();
++  return <label className="fleet-view-selector">
++    <span>Vista de pantalla</span>
++    <select value={preference} onChange={event => setFleetViewPreference(event.target.value as FleetViewPreference)}>
++      <option value="auto">Automática</option>
++      <option value="phone">Teléfono</option>
++      <option value="tablet">Tablet</option>
++      <option value="computer">Computadora</option>
++    </select>
++  </label>;
++}
 diff --git a/src/components/MobileAssetPreview.tsx b/src/components/MobileAssetPreview.tsx
 new file mode 100644
-index 0000000..fb17dc6
+index 0000000..f139b64
 --- /dev/null
 +++ b/src/components/MobileAssetPreview.tsx
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,50 @@
++import { getFleetView } from '../hooks/useFleetView';
 +import { ChevronRight } from 'lucide-react';
 +import { useFleet } from '../store/FleetContext';
 +import type { RouteState } from '../types/fleet';
@@ -102,7 +147,7 @@ index 0000000..fb17dc6
 +import { Modal } from './Modal';
 +import { VehicleBadge } from './VehicleBadge';
 +
-+export const opensAssetPreview = () => window.matchMedia('(width < 40rem)').matches;
++export const opensAssetPreview = () => getFleetView() === 'phone';
 +
 +export function MobileAssetPreview({ assetId, routeFocus, onClose, onNavigate }: {
 +  assetId: string;
@@ -301,10 +346,15 @@ index 8d2d24f..21d3d32 100644
            </div>
          )}
 diff --git a/src/components/Sidebar.tsx b/src/components/Sidebar.tsx
-index 2d3bcb1..63bce61 100644
+index 2d3bcb1..a494539 100644
 --- a/src/components/Sidebar.tsx
 +++ b/src/components/Sidebar.tsx
-@@ -57,6 +57,8 @@ export function Sidebar({
+@@ -1,3 +1,4 @@
++import { useFleetView } from '../hooks/useFleetView';
+ import { openProject } from '../utils/projectSession';
+ import { getMemberProjects } from '../services/supabasePilot';
+ import React, { useEffect, useLayoutEffect, useRef } from 'react';
+@@ -57,6 +58,8 @@ export function Sidebar({
      onCloseMobile?.();
    }
  
@@ -313,7 +363,7 @@ index 2d3bcb1..63bce61 100644
    function renderItem(item: SidebarItem) {
      const Icon = item.icon;
      const group = Boolean(item.children?.length);
-@@ -154,11 +156,11 @@ export function Sidebar({
+@@ -154,11 +157,11 @@ export function Sidebar({
    }
  
    return (
@@ -327,7 +377,7 @@ index 2d3bcb1..63bce61 100644
                {onCloseMobile && <img src="/brand/trans-plus-icon.png" alt="Trans Plus" className="mb-2 h-9 w-9 rounded" />}
                <span className="block max-w-[165px] font-display text-[13px] leading-tight font-semibold text-white">{onCloseMobile ? 'Trans Plus Flota Panama' : settings.organizationName}</span>
                <span className="mt-0.5 block max-w-[155px] truncate text-[11px] leading-tight text-[#B1D0E4]">{authUser?.displayName || settings.activeUserName}</span>
-@@ -196,9 +198,21 @@ export function Sidebar({
+@@ -196,9 +199,21 @@ export function Sidebar({
        </div>
        <nav id={onCloseMobile ? 'mobile-navigation' : 'desktop-navigation'}
          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2.5" aria-label="Navegación principal">
@@ -351,7 +401,30 @@ index 2d3bcb1..63bce61 100644
      </div>
    );
  }
-@@ -247,7 +261,7 @@ export function NavigationDrawer({ opener, ...sidebarProps }: DrawerProps) {
+@@ -211,6 +226,7 @@ interface DrawerProps extends SidebarProps {
+ export function NavigationDrawer({ opener, ...sidebarProps }: DrawerProps) {
+   const dialogRef = useRef<HTMLDialogElement>(null);
+   const close = sidebarProps.onCloseMobile;
++  const view = useFleetView();
+   useLayoutEffect(() => {
+     const dialog = dialogRef.current!;
+     const openerButton = opener.current;
+@@ -224,12 +240,8 @@ export function NavigationDrawer({ opener, ...sidebarProps }: DrawerProps) {
+   }, [opener]);
+ 
+   useEffect(() => {
+-    const desktop = window.matchMedia('(min-width: 64rem)');
+-    const resize = () => { if (desktop.matches) close(); };
+-    resize();
+-    desktop.addEventListener('change', resize);
+-    return () => desktop.removeEventListener('change', resize);
+-  }, [close]);
++    if (view === 'computer') close();
++  }, [close, view]);
+ 
+   return (
+     <dialog id="mobile-navigation-drawer" ref={dialogRef} aria-label="Menú de navegación"
+@@ -247,7 +259,7 @@ export function NavigationDrawer({ opener, ...sidebarProps }: DrawerProps) {
            event.preventDefault(); first?.focus();
          }
        }}>
@@ -429,6 +502,204 @@ index 891da88..515efd1 100644
                {submitting ? 'Iniciando sesión…' : 'Iniciar sesión'}
              </button>
            </form>
+diff --git a/src/hooks/useFleetView.ts b/src/hooks/useFleetView.ts
+new file mode 100644
+index 0000000..a0684c4
+--- /dev/null
++++ b/src/hooks/useFleetView.ts
+@@ -0,0 +1,47 @@
++import { useSyncExternalStore } from 'react';
++
++export type FleetView = 'phone' | 'tablet' | 'computer';
++export type FleetViewPreference = FleetView | 'auto';
++
++const storageKey = 'vektor-fleet-view';
++const phone = window.matchMedia(
++  '(width < 768px), (pointer: coarse) and (width < 1024px) and (max-aspect-ratio: 2/3), (pointer: coarse) and (height < 520px)',
++);
++const computer = window.matchMedia('(width >= 1101px) and (pointer: fine), (width >= 1440px)');
++const subscribers = new Set<() => void>();
++
++function readPreference(): FleetViewPreference {
++  try {
++    const saved = localStorage.getItem(storageKey);
++    if (saved === 'phone' || saved === 'tablet' || saved === 'computer') return saved;
++  } catch { /* Use automatic layout when storage is unavailable. */ }
++  return 'auto';
++}
++
++let preference = readPreference();
++let view: FleetView;
++
++function updateView() {
++  view = preference === 'auto' ? (phone.matches ? 'phone' : computer.matches ? 'computer' : 'tablet') : preference;
++  document.documentElement.dataset.fleetView = view;
++  subscribers.forEach(listener => listener());
++}
++
++function subscribe(listener: () => void) {
++  subscribers.add(listener);
++  return () => { subscribers.delete(listener); };
++}
++
++phone.addEventListener('change', updateView);
++computer.addEventListener('change', updateView);
++updateView();
++
++export const getFleetView = () => view;
++export const useFleetView = () => useSyncExternalStore(subscribe, getFleetView);
++export const useFleetViewPreference = () => useSyncExternalStore(subscribe, () => preference);
++
++export function setFleetViewPreference(next: FleetViewPreference) {
++  preference = next;
++  try { localStorage.setItem(storageKey, next); } catch { /* Keep the choice for this session. */ }
++  updateView();
++}
+diff --git a/src/index.css b/src/index.css
+index 1cf4565..2ebf772 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -819,7 +819,7 @@ dialog.fleet-modal::backdrop {
+   background: linear-gradient(150deg, var(--color-brand-950) 8%, var(--color-brand-900) 65%, var(--color-brand-700) 100%);
+ }
+ 
+-@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
+   .fleet-topbar { gap: 2px; padding-inline: 6px; }
+   .fleet-topbar > div { gap: 2px; }
+   .fleet-topbar button { min-height: 44px; }
+@@ -856,7 +856,7 @@ dialog.fleet-modal::backdrop {
+   .fleet-topbar img { width: 44px; object-fit: contain; }
+ }
+ 
+-@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
+   main :is(select, input, textarea), .fleet-modal :is(select, input, textarea) {
+     max-width: 100%;
+     min-width: 0;
+@@ -866,7 +866,7 @@ dialog.fleet-modal::backdrop {
+   .fleet-modal form, .fleet-modal label { min-width: 0; }
+ }
+ 
+-@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
+   table.shift-list { width: 100%; table-layout: fixed; }
+   table.shift-list :is(th, td) { padding-inline: 5px; white-space: normal; overflow-wrap: anywhere; }
+   table.shift-list th:nth-child(1) { width: 25%; }
+@@ -875,15 +875,9 @@ dialog.fleet-modal::backdrop {
+   table.shift-list td > button { min-height: 40px; }
+ }
+ 
+-@media (max-width: 639px) {
+-  table.issue-worklist[data-expanded="false"] { table-layout: fixed; width: 100%; min-width: 0; }
+-  table.issue-worklist[data-expanded="false"] tr > :not(:first-child):not(:last-child) { display: none; }
+-  table.issue-worklist[data-expanded="false"] tr > :last-child { width: 6rem; position: static; box-shadow: none; }
+-  table.issue-worklist[data-expanded="false"] td.issue-mobile-summary { white-space: normal; padding-block: .65rem; }
+-}
+ 
+ /* A single empty-state cell should fit the phone even when the data table has many columns. */
+-@media screen and (max-width: 639px) {
++:root[data-fleet-view="phone"] {
+   main table:has(> tbody > tr:only-child > td.text-center[colspan]:only-child) {
+     display: block;
+     width: 100% !important;
+@@ -904,7 +898,7 @@ dialog.fleet-modal::backdrop {
+   }
+ }
+ 
+-@media (max-width: 639px) {
++:root[data-fleet-view="phone"] {
+   table.parts-catalog {
+     table-layout: fixed;
+     width: 100%;
+@@ -925,7 +919,7 @@ dialog.fleet-modal::backdrop {
+ .list-table-frame { width: 100%; min-width: 0; }
+ .list-table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+ .list-column-tools { display: none; }
+-@media screen and (max-width: 1100px) {
++:root:is([data-fleet-view="phone"], [data-fleet-view="tablet"]) {
+   .list-column-tools { display: flex; justify-content: flex-end; padding: 0 .5rem; border-bottom: 1px solid #e2e8f0; }
+   .list-column-tools button { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; color: #174e79; font-size: .75rem; font-weight: 600; }
+   .list-table-frame:has(tbody > tr:only-child > td[colspan]:only-child) .list-column-tools { display: none; }
+@@ -933,12 +927,12 @@ dialog.fleet-modal::backdrop {
+   .list-table-scroll table[data-expanded="false"] :is(th, td) { padding-inline: .45rem; }
+   .list-table-scroll .truncate { max-width: min(22vw, 16rem); }
+ }
+-@media screen and (max-width: 639px) {
++:root[data-fleet-view="phone"] {
+   .list-column-tools button { min-height: 42px; }
+   .list-table-scroll table[data-expanded="false"] .truncate { max-width: min(39vw, 12rem); }
+   .list-table-scroll table[data-expanded="false"] td.fleetio-sticky-action { position: static; box-shadow: none; }
+ }
+-@media screen and (max-width: 639px) {
++:root[data-fleet-view="phone"] {
+   table[data-expanded="false"][data-phone]:not([data-phone~="1"]) > :is(thead, tbody, tfoot) > tr > :nth-child(1):not([colspan]),
+   table[data-expanded="false"][data-phone]:not([data-phone~="2"]) > :is(thead, tbody, tfoot) > tr > :nth-child(2):not([colspan]),
+   table[data-expanded="false"][data-phone]:not([data-phone~="3"]) > :is(thead, tbody, tfoot) > tr > :nth-child(3):not([colspan]),
+@@ -952,7 +946,7 @@ dialog.fleet-modal::backdrop {
+   table[data-expanded="false"][data-phone]:not([data-phone~="11"]) > :is(thead, tbody, tfoot) > tr > :nth-child(11):not([colspan]),
+   table[data-expanded="false"][data-phone]:not([data-phone~="12"]) > :is(thead, tbody, tfoot) > tr > :nth-child(12):not([colspan]) { display: none; }
+ }
+-@media screen and (min-width: 640px) and (max-width: 1100px) {
++:root[data-fleet-view="tablet"] {
+   table[data-expanded="false"][data-tablet]:not([data-tablet~="1"]) > :is(thead, tbody, tfoot) > tr > :nth-child(1):not([colspan]),
+   table[data-expanded="false"][data-tablet]:not([data-tablet~="2"]) > :is(thead, tbody, tfoot) > tr > :nth-child(2):not([colspan]),
+   table[data-expanded="false"][data-tablet]:not([data-tablet~="3"]) > :is(thead, tbody, tfoot) > tr > :nth-child(3):not([colspan]),
+@@ -969,16 +963,13 @@ dialog.fleet-modal::backdrop {
+ 
+ .wo-mobile-code { display: none; }
+ .wo-title { display: block; max-width: clamp(10rem, 22vw, 19rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 500; color: #0f172a; }
+-@media screen and (max-width: 639px) {
++:root[data-fleet-view="phone"] {
+   table[data-expanded="false"] .wo-mobile-code { display: block; font-weight: 600; font-size: .7rem; color: #175b70; margin-bottom: .18rem; }
+   table[data-expanded="false"] td.wo-summary { padding-block: .5rem; }
+   table[data-expanded="false"] .wo-title { max-width: clamp(6rem, 38vw, 15rem); }
+ }
+-@media screen and (max-width: 639px) {
+-  table.issue-worklist[data-expanded="true"] tr > :first-child { display: none; }
+-}
+ 
+-@media screen and (max-width: 639px) {
++:root[data-fleet-view="phone"] {
+   table[data-expanded="false"] .wo-title {
+     display: -webkit-box;
+     -webkit-line-clamp: 2;
+@@ -988,7 +979,7 @@ dialog.fleet-modal::backdrop {
+     line-height: 1.35;
+   }
+ }
+-@media screen and (max-width:639px) {
++:root[data-fleet-view="phone"] {
+   .list-table-frame:has(table[data-phone="1 2 3"] > thead th:nth-child(3):last-child) > .list-column-tools,
+   .list-table-frame:has(table[data-phone="1 2 3 4"] > thead th:nth-child(4):last-child) > .list-column-tools,
+   .list-table-frame:has(table[data-phone="1 2 3 4 5"] > thead th:nth-child(5):last-child) > .list-column-tools,
+@@ -997,7 +988,7 @@ dialog.fleet-modal::backdrop {
+   .list-table-frame:has(table[data-phone="1 2 3 4 5 6 7 8"] > thead th:nth-child(8):last-child) > .list-column-tools,
+   .list-table-frame:has(table[data-phone="1 2 3 4 5 6 7 8 9"] > thead th:nth-child(9):last-child) > .list-column-tools { display: none; }
+ }
+-@media screen and (min-width:640px) and (max-width:1100px) {
++:root[data-fleet-view="tablet"] {
+   .list-table-frame:has(table[data-tablet="1 2 3"] > thead th:nth-child(3):last-child) > .list-column-tools,
+   .list-table-frame:has(table[data-tablet="1 2 3 4"] > thead th:nth-child(4):last-child) > .list-column-tools,
+   .list-table-frame:has(table[data-tablet="1 2 3 4 5"] > thead th:nth-child(5):last-child) > .list-column-tools,
+@@ -1008,7 +999,7 @@ dialog.fleet-modal::backdrop {
+ }
+ 
+ .list-table-frame:not(:has(tbody > tr)) .list-column-tools { display: none; }
+-@media screen and (max-width: 639px) {
++:root[data-fleet-view="phone"] {
+   table.audit-brief { table-layout: fixed; }
+   table.audit-brief :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+ }
+@@ -1016,7 +1007,7 @@ dialog.fleet-modal::backdrop {
+   table.parts-catalog > :is(thead, tbody) > tr > :is(:nth-child(4), :nth-child(5)) { display: none; }
+ }
+ 
+-@media screen and (max-width: 639px) {
++:root[data-fleet-view="phone"] {
+   table.cost-by-asset[data-expanded="false"] td:nth-child(4) small { white-space: normal; }
+ }
+ 
 diff --git a/src/main.tsx b/src/main.tsx
 index 6b77ca2..a5dc723 100644
 --- a/src/main.tsx
@@ -443,10 +714,10 @@ index 6b77ca2..a5dc723 100644
    {readOnlyPreview && <div role="status" className="bg-slate-800 px-3 py-1 text-center text-xs text-white">Vista previa de Vektor Flota · Solo lectura</div>}
 diff --git a/src/mobile-fleet.css b/src/mobile-fleet.css
 new file mode 100644
-index 0000000..aa95ff5
+index 0000000..b75bc65
 --- /dev/null
 +++ b/src/mobile-fleet.css
-@@ -0,0 +1,352 @@
+@@ -0,0 +1,390 @@
 +.fleet-mobile-nav { display: none; }
 +.fleet-issue-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 +.fleet-issue-search {
@@ -475,7 +746,7 @@ index 0000000..aa95ff5
 +  align-items: center; color: #435e56; font-variant-numeric: tabular-nums;
 +}
 +.fleet-dvir-progress progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: #245047; }
-+@media screen and (width < 64rem) {
++:root:is([data-fleet-view="phone"], [data-fleet-view="tablet"]) {
 +  .fleet-mobile-nav {
 +    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: none; background: #fff;
 +    color: #41554f; border-top: 1px solid #d2dcd7; padding: 2px 4px max(2px, env(safe-area-inset-bottom));
@@ -490,7 +761,7 @@ index 0000000..aa95ff5
 +  .fleet-mobile-nav button:active .fleet-nav-icon { background: #c9e3d5; }
 +  .fleet-mobile-nav button:focus-visible { outline: 2px solid #245047; outline-offset: -3px; border-radius: 8px; }
 +}
-+@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
 +  .fleet-workspace { background: #f3f6f4; }
 +  .fleet-workspace > main > :is(section, div) { min-width: 0; }
 +  .fleet-workspace nav[aria-label="Ruta actual"] { flex-wrap: wrap; }
@@ -514,18 +785,15 @@ index 0000000..aa95ff5
 +  .fleet-modal :is(select, input:not([type=checkbox]):not([type=radio]), textarea) { min-height: 44px; font-size: 16px; }
 +  .fleet-filter-trigger { min-height: 48px; }
 +  .fleet-issue-search, .fleet-issue-search input { min-height: 46px; }
-+  .issue-worklist .issue-mobile-summary { padding-block: 12px; }
-+  .issue-mobile-summary button { min-height: 44px; font-size: .875rem; }
-+  .issue-mobile-summary button span:first-child { font-size: .75rem; font-weight: 650; }
 +  .list-column-tools button { min-height: 44px; }
 +  .fleetio-table [data-route-primary] { min-height: 44px; }
 +}
-+@media (prefers-reduced-motion: no-preference) and (width < 40rem) {
-+  .fleet-modal-panel { animation: fleet-sheet-enter 170ms ease-out; }
++@media (prefers-reduced-motion: no-preference) {
++  :root[data-fleet-view="phone"] .fleet-modal-panel { animation: fleet-sheet-enter 170ms ease-out; }
 +  @keyframes fleet-sheet-enter { from { transform: translateY(14px); opacity: .8; } }
 +}
 +.fleet-wo-action { display: none; }
-+@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
 +  .fleet-wo-complete-desktop { display: none; }
 +  [data-fleet-section="work-orders"]:has(.fleet-wo-action) { padding-bottom: 82px; }
 +  .fleet-wo-action {
@@ -547,7 +815,7 @@ index 0000000..aa95ff5
 +.fleet-password input { min-width: 0; width: 100%; padding: 0 12px; font-size: 16px; }
 +.fleet-password button { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 8px; }
 +.fleet-password input:focus { outline: 0; }
-+@media screen and (width < 64rem) {
++:root:is([data-fleet-view="phone"], [data-fleet-view="tablet"]) {
 +  .fleet-topbar { padding-top: env(safe-area-inset-top); height: calc(56px + env(safe-area-inset-top)); }
 +}
 +
@@ -605,7 +873,7 @@ index 0000000..aa95ff5
 +}
 +.fleet-module-grid button:is([aria-current], :active) { background: #dcebe2; border-color: #a0bfb0; }
 +
-+@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
 +  .fleet-workspace { background: #f0f3ef; }
 +  .fleet-workspace > div:has(> nav[aria-label="Ruta actual"]) { display: none; }
 +  .fleet-topbar:not(:has(.fleet-search-open)) .fleet-wordmark {
@@ -669,14 +937,10 @@ index 0000000..aa95ff5
 +  .shift-home [data-tone="danger"] { background: #f9e6e1; color: #88342a; }
 +  .shift-home [data-tone="amber"] { background: #fff1d1; color: #624918; }
 +  .shift-home-reports { display: flex; min-height: 48px; align-items: center; gap: 8px; color: #245047; font-size: 13px; font-weight: 700; }
-+  .fleet-workspace .issue-worklist thead { display: none; }
-+  .fleet-workspace .issue-worklist .issue-mobile-summary { border-color: #dce5de; }
-+  .fleet-workspace .issue-worklist .issue-mobile-summary button > span:first-child { color: #49635a; }
-+  .fleet-workspace .issue-worklist .issue-mobile-summary button > span + span { font-size: 15px; color: #152d26; line-height: 1.28; }
 +}
 +
 +.fleet-position-plot { display: none; }
-+@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
 +  .fleet-position-plot {
 +    display: block;
 +    position: relative;
@@ -709,7 +973,7 @@ index 0000000..aa95ff5
 +}
 +
 +.fleet-issues-mobile-title, .fleet-critical-issue { display: none; }
-+@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
 +  .fleet-issues-mobile-title {
 +    display: block;
 +    color: #142b25;
@@ -736,7 +1000,7 @@ index 0000000..aa95ff5
 +}
 +
 +.fleet-wo-mobile-id, .fleet-wo-mobile-plate { display: none; }
-+@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
 +  .fleet-wo-desktop-code { display: none; }
 +  .fleet-wo-mobile-id { display: inline; }
 +  .fleet-wo-detail .fleet-wo-return { min-height: 44px; gap: 12px; color: #173b30; font-size: 16px; font-weight: 750; }
@@ -750,7 +1014,7 @@ index 0000000..aa95ff5
 +  [data-fleet-section="work-orders"] .wo-summary button { min-height: 44px; color: #152e25; font-size: 14px; }
 +}
 +
-+@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
 +  :is(.fleet-topbar, .fleet-workspace, dialog.fleet-modal) {
 +    --color-brand-50: #f0f7f2;
 +    --color-brand-100: #e0eee4;
@@ -771,7 +1035,7 @@ index 0000000..aa95ff5
 +}
 +
 +.fleet-access-mobile-mark { display: none; }
-+@media screen and (width < 40rem) {
++:root[data-fleet-view="phone"] {
 +  .tp-access:has(.fleet-access-screen) {
 +    display: block;
 +    padding: 0;
@@ -798,6 +1062,51 @@ index 0000000..aa95ff5
 +  .fleet-access-brand p { color: #dbeae0; }
 +  .fleet-access-form { padding-inline: 24px; padding-top: 5px; }
 +  .fleet-access-form button[type=submit] { background: #245047; }
++}
++
++.fleet-desktop-sidebar { display: none; }
++:root[data-fleet-view="computer"] .fleet-desktop-sidebar { display: block; }
++.fleet-search-close { display: none; }
++
++.fleet-view-selector { display: grid; gap: 4px; margin-top: 12px; color: #253d35; font-size: .875rem; font-weight: 650; }
++.fleet-view-selector select { width: 100%; min-height: 44px; padding-inline: 8px; border: 1px solid #b8c9c1; border-radius: 8px; background: #fff; font-size: 16px; }
++
++:root[data-fleet-view="phone"] {
++  .fleet-search:not(.fleet-search-open) select { display: none; }
++  .fleet-search-close { display: inline-block; }
++  .fleet-search-open .fleetio-popover-left { max-width: none; min-width: 0; }
++  .fleet-issue-results { overflow: hidden; }
++  .fleet-phone-issues li + li { border-top: 1px solid #dce5de; }
++  .fleet-phone-issue {
++    display: flex;
++    width: 100%;
++    min-height: 92px;
++    align-items: center;
++    justify-content: space-between;
++    gap: 10px;
++    padding: 12px 14px;
++    color: #142d25;
++    text-align: left;
++  }
++  .fleet-phone-issue:active { background: #e3efe7; }
++  .fleet-phone-issue > svg { flex: none; color: #4f6d61; }
++  .fleet-phone-issue-content { min-width: 0; display: grid; gap: 4px; }
++  .fleet-phone-issue-content > strong { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
++  .fleet-phone-issue-reference,
++  .fleet-phone-issue-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
++  .fleet-phone-issue-reference { color: #385b4d; font-size: 13px; }
++  .fleet-phone-issue-reference small { font-size: inherit; }
++  .fleet-issue-results button:not(.fleet-phone-issue) { min-height: 44px; }
++  .fleet-issue-tools input::placeholder { color: #597067; }
++}
++
++:root[data-fleet-view="tablet"] {
++  .fleet-mobile-nav { width: 100%; grid-template-columns: repeat(5, minmax(0, 120px)); justify-content: center; }
++  .fleet-workspace > main { padding-inline: clamp(16px, 3vw, 32px); }
++  .fleet-issues-screen { max-width: 1120px; margin-inline: auto; }
++  .fleet-issues-screen .fleetio-table :is(th, td) { padding-block: 11px; font-size: .875rem; }
++  .fleet-issues-screen .fleetio-table td:nth-child(4) { white-space: normal; overflow-wrap: anywhere; }
++  .fleet-issues-screen .fleetio-table td:nth-child(4) > button { max-width: 28rem; white-space: normal; }
 +}
 diff --git a/src/views/DashboardView.tsx b/src/views/DashboardView.tsx
 index de18c4a..0f8743c 100644
@@ -984,10 +1293,34 @@ index 047b051..00e40ea 100644
                            const grade = gradedWeekly ? scale.find(value => value.result === opt) : undefined;
                            return (
 diff --git a/src/views/IssuesView.tsx b/src/views/IssuesView.tsx
-index 7d885aa..a3e9239 100644
+index 7d885aa..0943775 100644
 --- a/src/views/IssuesView.tsx
 +++ b/src/views/IssuesView.tsx
-@@ -114,6 +114,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+@@ -17,6 +17,7 @@ import {
+   Calendar,
+   CheckCircle2,
+   ChevronDown,
++  ChevronRight,
+   ChevronUp,
+   Clock,
+   Cpu,
+@@ -41,6 +42,7 @@ import { ModuleTitleSwitcher, RowActionMenu } from '../components/FleetioControl
+ import { Modal } from '../components/Modal';
+ import { VehicleBadge } from '../components/VehicleBadge';
+ import { useCurrentRoute } from '../hooks/useFleetNavigation';
++import { useFleetView } from '../hooks/useFleetView';
+ import { computeIssueOverdue, faultsForRoute, issuesForRoute } from '../utils/fleetCohorts';
+ import { useFleet } from '../store/FleetContext';
+ import { getVehiclePhotoUrl } from '../utils/imageCompress';
+@@ -94,6 +96,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+   const tmfReports = useTmfShift(state.shiftDispatches, state.settings.activeProjectId);
+ 
+   const { route, updateRoute } = useCurrentRoute();
++  const view = useFleetView();
+   const subTab = initialSubTab === 'faults' ? 'faults' : 'issues';
+   const statusFilter = route.initialFilter || 'Todas';
+   const priorityFilter = route.priority ?? 'Todas';
+@@ -114,6 +117,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
        (!query.trim() || searchText.includes(query.trim().toLowerCase()));
    });
    const [faultModalOpen, setFaultModalOpen] = useState(false);
@@ -995,7 +1328,7 @@ index 7d885aa..a3e9239 100644
    const [faultDraft, setFaultDraft] = useState({
      code: '',
      vehicleId: state.vehicles[0]?.id || '',
-@@ -940,9 +941,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+@@ -940,9 +944,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
    /* =========================================================================
       ISSUES & FAULTS LIST VIEW
       ========================================================================= */
@@ -1011,7 +1344,7 @@ index 7d885aa..a3e9239 100644
          <ModuleTitleSwitcher
            title={subTab === 'faults' ? 'Códigos OBD' : 'Fallas'}
            activeId={subTab}
-@@ -955,6 +961,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+@@ -955,6 +964,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
              onNavigate({ section: 'issues', subTab: parsed, group: route.group });
            }}
          />
@@ -1019,7 +1352,7 @@ index 7d885aa..a3e9239 100644
          <button
            type="button"
            disabled={!can('issue:create')}
-@@ -963,7 +970,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+@@ -963,7 +973,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
                ? onNavigate({ section: 'issues', createMode: 'issue' })
                : setFaultModalOpen(true)
            }
@@ -1028,7 +1361,7 @@ index 7d885aa..a3e9239 100644
          >
            <Plus className="h-4 w-4" />
            <span>{subTab === 'issues' ? 'Agregar' : 'Código OBD'}</span>
-@@ -1001,10 +1008,32 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+@@ -1001,10 +1011,32 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
        </div>
  
        <section aria-label="Filtros de fallas" className="space-y-2">
@@ -1063,7 +1396,7 @@ index 7d885aa..a3e9239 100644
            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
          <label className="grid gap-1 text-xs">Equipo<select className={filterClass} value={route.filterAsset ?? ''} onChange={e => updateRoute({filterAsset: e.target.value || undefined})}>
            <option value="">Todos</option>{equipment.map(v => <option key={v.id} value={v.id}>{v.code}</option>)}
-@@ -1022,13 +1051,12 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+@@ -1022,13 +1054,12 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
          </> : <label className="grid gap-1 text-xs">Severidad<select className={filterClass} value={route.faultSeverity ?? ''} onChange={e => updateRoute({faultSeverity:e.target.value || undefined})}>
            <option value="">Todas</option>{['Crítica','Alta','Media','Informativa'].map(s => <option key={s}>{s}</option>)}
          </select></label>}
@@ -1078,15 +1411,61 @@ index 7d885aa..a3e9239 100644
        </section>
        {subTab === 'faults' ? (
          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-@@ -1227,7 +1255,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+@@ -1184,18 +1215,35 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+       ) : (
+         <>
+           {/* Issues Table */}
+-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
++          <div className="fleet-issue-results overflow-x-auto rounded-lg border border-slate-200 bg-white">
+             <RecordTable key={statusFilter} defaultOrderLabel="Último reporte ↓" scope="fallas" records={filtered} lookup={i=>i.code} orderKey={i=>i.code} orderLabel="Folio" search={false}
+             external={filters} restore={v=>updateRoute({...Object.fromEntries(Object.keys(filters).map(k => [k, undefined])), ...v})}>
+             {rows => <>{rows.length === 0 ? (
+               <div className="px-6 py-12 text-center text-xs text-slate-500">
+                 Sin fallas para este filtro.
+               </div>
++            ) : view === 'phone' ? (
++              <ul className="fleet-phone-issues" aria-label="Fallas registradas">
++                {rows.map(issue => {
++                  const vehicle = assets.get(issue.vehicleId);
++                  const overdue = computeIssueOverdue(issue, vehicle?.odometerKm, vehicle?.horometerHrs, today);
++                  return <li key={issue.id} data-route-focus={'issue-' + issue.id}>
++                    <button type="button" className="fleet-phone-issue" data-route-primary
++                      onClick={() => onNavigate({ section: 'issues', subTab: 'issues', selectedIssueId: issue.id })}>
++                      <span className="fleet-phone-issue-content">
++                        <span className="fleet-phone-issue-reference"><b>{vehicle?.code || issue.vehicleId}</b><small>{issue.code}</small></span>
++                        <strong>{issue.title}</strong>
++                        <span className="fleet-phone-issue-status">{renderSolidStatusPill(issue.status, overdue.isOverdue)} <PriorityMark priority={issue.priority} /></span>
++                      </span>
++                      <ChevronRight size={21} aria-hidden="true" />
++                    </button>
++                  </li>;
++                })}
++              </ul>
+             ) : (
+-              <ListTable phone={[1, 10]} tablet={[2, 3, 4, 5, 6, 8, 10]} label="Fallas" className="issue-worklist">
++              <ListTable phone={[2, 4, 5]} tablet={[1, 2, 4, 5, 9]} label="Fallas">
+                 <thead>
+                   <tr>
+-                    <th className="sm:hidden">Falla</th>
+                     <th>Prioridad</th>
+                     <th>Activo</th>
+                     <th>#</th>
+@@ -1226,15 +1274,6 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+                           })
                          }
                        >
-                         <td className="issue-mobile-summary sm:hidden">
+-                        <td className="issue-mobile-summary sm:hidden">
 -                          <button type="button" className="block w-full text-left text-xs font-semibold">
-+                          <button type="button" data-route-primary className="block w-full text-left text-xs font-semibold">
-                             <span className="block text-brand-800">{veh?.code || iss.vehicleId} · {iss.code}</span>
-                             <span className="block whitespace-normal break-words">{iss.title}</span>
-                           </button>
+-                            <span className="block text-brand-800">{veh?.code || iss.vehicleId} · {iss.code}</span>
+-                            <span className="block whitespace-normal break-words">{iss.title}</span>
+-                          </button>
+-                          <span className="mt-1 flex flex-wrap items-center gap-2">
+-                            {renderSolidStatusPill(iss.status, overdue.isOverdue)} {<PriorityMark priority={iss.priority}/>}
+-                          </span>
+-                        </td>
+                         <td>{<PriorityMark priority={iss.priority}/>}</td>
+                         <td onClick={(e) => e.stopPropagation()}>
+                           <button
 diff --git a/src/views/PurchasingView.tsx b/src/views/PurchasingView.tsx
 index 507e809..fd0a47d 100644
 --- a/src/views/PurchasingView.tsx
