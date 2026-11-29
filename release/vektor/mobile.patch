@@ -1,0 +1,677 @@
+diff --git a/index.html b/index.html
+index e346cdc..7208a0d 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,7 @@
+ <html lang="es">
+   <head>
+     <meta charset="UTF-8" />
+-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+     <link rel="icon" type="image/png" href="/brand/trans-plus-icon.png" />
+     <link rel="apple-touch-icon" href="/brand/trans-plus-icon.png" />
+     <meta name="theme-color" content="#03204a" />
+diff --git a/src/components/Layout.tsx b/src/components/Layout.tsx
+index b3eb599..2dd6ad7 100644
+--- a/src/components/Layout.tsx
++++ b/src/components/Layout.tsx
+@@ -22,7 +22,6 @@ import {
+   Lock,
+   LogOut,
+   MapPin,
+-  Menu,
+   Package,
+   Plus,
+   Receipt,
+@@ -40,6 +39,7 @@ import {
+   formatVehicleStatus,
+ } from '../utils/format';
+ import { Modal } from './Modal';
++import { MobileFleetNav } from './MobileFleetNav';
+ import { NavigationDrawer, Sidebar, type SidebarItem } from './Sidebar';
+ 
+ interface LayoutProps {
+@@ -504,19 +504,6 @@ export const Layout: React.FC<LayoutProps> = ({
+         <header className="fleet-topbar no-print relative z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-5">
+           {/* Left: Mobile Menu + Brand Mark + Pill Global Search with "All ▾" Scope */}
+           <div className="flex min-w-0 flex-1 items-center gap-3.5">
+-            <button
+-              type="button"
+-              ref={mobileOpener}
+-              aria-haspopup="dialog"
+-              aria-expanded={mobileMenuOpen}
+-              aria-controls={mobileMenuOpen ? 'mobile-navigation-drawer' : undefined}
+-              onClick={() => setMobileMenuOpen(true)}
+-              aria-label="Abrir menú de navegación"
+-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+-            >
+-              <Menu className="h-5 w-5" />
+-            </button>
+-
+             <button type="button" onClick={() => onNavigate({ section: 'dashboard' })}
+               aria-label="Trans Plus Flota Panama · Inicio"
+               className="flex shrink-0 items-center gap-3 rounded text-left">
+@@ -999,8 +986,8 @@ export const Layout: React.FC<LayoutProps> = ({
+           </div>
+         </header>
+ 
+-        {/* Scrollable Workspace Content (never overlapped by Topbar) */}
+-        <div className="min-h-0 min-w-0 flex flex-1 flex-col overflow-y-auto max-sm:overflow-x-hidden max-sm:overscroll-x-none">
++        {/* Scrollable Workspace Content */}
++        <div className="fleet-workspace min-h-0 min-w-0 flex flex-1 flex-col overflow-y-auto max-sm:overflow-x-hidden max-sm:overscroll-x-none">
+           {/* Optional Compact Breadcrumb Bar (hidden on full-bleed detail views & map) */}
+           {breadcrumbs.length > 1 &&
+             route.section !== 'vehicle-detail' &&
+@@ -1056,7 +1043,7 @@ export const Layout: React.FC<LayoutProps> = ({
+             </div>
+           )}
+ 
+-          <main
++          <main data-fleet-section={route.section}
+             className={`w-full flex-1 ${
+               route.section === 'vehicle-detail' ||
+               route.section === 'fleet-map' ||
+@@ -1073,6 +1060,8 @@ export const Layout: React.FC<LayoutProps> = ({
+             {children}
+           </main>
+         </div>
++        <MobileFleetNav route={route} onNavigate={onNavigate} moreOpen={mobileMenuOpen}
++          openMore={() => setMobileMenuOpen(true)} moreTrigger={mobileOpener} />
+       </div>
+ 
+       {/* Primeros Pasos (Get Started X/5) Modal */}
+diff --git a/src/components/MobileAssetPreview.tsx b/src/components/MobileAssetPreview.tsx
+new file mode 100644
+index 0000000..fb17dc6
+--- /dev/null
++++ b/src/components/MobileAssetPreview.tsx
+@@ -0,0 +1,49 @@
++import { ChevronRight } from 'lucide-react';
++import { useFleet } from '../store/FleetContext';
++import type { RouteState } from '../types/fleet';
++import { formatHours, formatVehicleStatus } from '../utils/format';
++import { vehicleListStatus } from '../utils/fleetCohorts';
++import { getVehiclePhotoUrl } from '../utils/imageCompress';
++import { Modal } from './Modal';
++import { VehicleBadge } from './VehicleBadge';
++
++export const opensAssetPreview = () => window.matchMedia('(width < 40rem)').matches;
++
++export function MobileAssetPreview({ assetId, routeFocus, onClose, onNavigate }: {
++  assetId: string;
++  routeFocus?: string;
++  onClose: () => void;
++  onNavigate: (route: RouteState) => void;
++}) {
++  const { state } = useFleet();
++  const asset = state.vehicles.find(vehicle => vehicle.id === assetId);
++  if (!asset) return null;
++  const activeFailure = state.issues
++    .filter(issue => issue.vehicleId === assetId && ['Abierta', 'En atención'].includes(issue.status))
++    .sort((a, b) => (b.lastWorkshopReport || b.reportedAt).localeCompare(a.lastWorkshopReport || a.reportedAt))[0];
++
++  const open = (route: RouteState) => {
++    onNavigate(route);
++    onClose();
++  };
++
++  return <Modal open onClose={onClose} title={asset.code} subtitle={asset.name}
++    footer={<button type="button" className="fleet-sheet-primary" data-route-focus={routeFocus ?? `vehicle-${assetId}`}
++      onClick={() => open({ section: 'vehicle-detail', selectedVehicleId: asset.id, selectedVehicleTab: 'resumen' })}>
++      Abrir ficha <ChevronRight size={17} aria-hidden="true" />
++    </button>}>
++    <div className="fleet-preview-summary">
++      <VehicleBadge type={asset.type} status={asset.status} size="md" photoUrl={getVehiclePhotoUrl(asset)} alt={asset.name} />
++      <div>
++        <strong>{formatVehicleStatus(vehicleListStatus(asset.status))}</strong>
++        <p>{[asset.make, asset.model].filter(Boolean).join(' · ')}</p>
++      </div>
++      {asset.horometerHrs > 0 && <span className="fleet-preview-hours">{formatHours(asset.horometerHrs)}</span>}
++    </div>
++    {activeFailure ? <button type="button" className="fleet-preview-fault" data-route-focus={routeFocus ?? `vehicle-${assetId}`}
++      onClick={() => open({ section: 'issues', subTab: 'issues', selectedIssueId: activeFailure.id })}>
++      <span><small>Última falla abierta · {activeFailure.code}</small><strong>{activeFailure.title}</strong></span>
++      <ChevronRight size={18} aria-hidden="true" />
++    </button> : <p className="fleet-preview-empty">Sin fallas abiertas</p>}
++  </Modal>;
++}
+diff --git a/src/components/MobileFleetNav.tsx b/src/components/MobileFleetNav.tsx
+new file mode 100644
+index 0000000..f0ef67d
+--- /dev/null
++++ b/src/components/MobileFleetNav.tsx
+@@ -0,0 +1,39 @@
++import { Ellipsis, LayoutDashboard, ShoppingCart, Truck, Wrench } from 'lucide-react';
++import type { RefObject } from 'react';
++import type { RouteState } from '../types/fleet';
++
++const destinations = [
++  { section: 'dashboard', label: 'Inicio', Icon: LayoutDashboard },
++  { section: 'vehicles', label: 'Flota', Icon: Truck },
++  { section: 'work-orders', label: 'Taller', Icon: Wrench },
++  { section: 'purchasing', label: 'Compras', Icon: ShoppingCart },
++] as const;
++
++export function MobileFleetNav({ route, onNavigate, moreOpen, openMore, moreTrigger }: {
++  route: RouteState;
++  onNavigate: (route: RouteState) => void;
++  moreOpen: boolean;
++  openMore: () => void;
++  moreTrigger: RefObject<HTMLButtonElement | null>;
++}) {
++  const active = route.section === 'vehicle-detail' || route.section === 'fleet-map'
++    ? 'vehicles'
++    : route.section;
++  const inMore = !destinations.some(({ section }) => section === active);
++
++  return <nav className="fleet-mobile-nav no-print" aria-label="Navegación móvil">
++    {destinations.map(({ section, label, Icon }) => (
++      <button key={section} type="button" aria-current={active === section ? 'page' : undefined}
++        onClick={() => { if (route.section !== section) onNavigate({ section }); }}>
++        <span className="fleet-nav-icon"><Icon size={21} aria-hidden="true" /></span>
++        <span>{label}</span>
++      </button>
++    ))}
++    <button type="button" ref={moreTrigger} aria-haspopup="dialog" aria-expanded={moreOpen}
++      aria-current={inMore ? 'location' : undefined}
++      aria-controls={moreOpen ? 'mobile-navigation-drawer' : undefined} onClick={openMore}>
++      <span className="fleet-nav-icon"><Ellipsis size={22} aria-hidden="true" /></span>
++      <span>Más</span>
++    </button>
++  </nav>;
++}
+diff --git a/src/components/Modal.tsx b/src/components/Modal.tsx
+index 8d2d24f..21d3d32 100644
+--- a/src/components/Modal.tsx
++++ b/src/components/Modal.tsx
+@@ -42,7 +42,7 @@ export const Modal: React.FC<ModalProps> = ({
+       onCancel={(event) => { event.preventDefault(); onClose(); }}
+       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+     >
+-      <div className="flex min-w-0 max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh] w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
++      <div className="fleet-modal-panel flex min-w-0 max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh] w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+         <div className="flex items-start justify-between shrink-0 gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+           <div className="min-w-0">
+             <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+@@ -52,7 +52,7 @@ export const Modal: React.FC<ModalProps> = ({
+             type="button"
+             onClick={onClose}
+             aria-label="Cerrar diálogo"
+-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
++            className="fleet-modal-close flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+           >
+             <X className="h-4 w-4" />
+           </button>
+@@ -61,7 +61,7 @@ export const Modal: React.FC<ModalProps> = ({
+         <div className="min-h-0 min-w-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
+ 
+         {footer && (
+-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 sm:px-6 sm:py-3.5">
++          <div className="fleet-modal-footer flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 sm:px-6 sm:py-3.5">
+             {footer}
+           </div>
+         )}
+diff --git a/src/components/SupabasePilotAccess.tsx b/src/components/SupabasePilotAccess.tsx
+index 891da88..64a00fe 100644
+--- a/src/components/SupabasePilotAccess.tsx
++++ b/src/components/SupabasePilotAccess.tsx
+@@ -1,4 +1,5 @@
+ import React, { useState } from 'react';
++import { Eye, EyeOff } from 'lucide-react';
+ 
+ interface Props {
+   state: 'configure' | 'loading' | 'sign-in' | 'denied' | 'error';
+@@ -11,6 +12,7 @@ interface Props {
+ export function SupabasePilotAccess({ state, error, signIn, signOut, retry }: Props) {
+   const [email, setEmail] = useState('');
+   const [password, setPassword] = useState('');
++  const [passwordVisible, setPasswordVisible] = useState(false);
+   const [submitting, setSubmitting] = useState(false);
+   const [loginError, setLoginError] = useState<string>();
+   const submit = async (event: React.FormEvent) => {
+@@ -48,17 +50,22 @@ export function SupabasePilotAccess({ state, error, signIn, signOut, retry }: Pr
+               Correo operativo
+               <input value={email} onChange={(event) => setEmail(event.target.value)}
+                 type="email" autoComplete="email" required
+-                className="min-h-11 rounded-md border border-slate-300 px-3 py-2" />
+-            </label>
+-            <label className="grid gap-1 text-sm font-medium text-slate-700">
+-              Contraseña
+-              <input value={password} onChange={(event) => setPassword(event.target.value)}
+-                type="password" autoComplete="current-password" required
+-                className="min-h-11 rounded-md border border-slate-300 px-3 py-2" />
++                className="min-h-12 rounded-md border border-slate-300 px-3 py-2 text-base" />
+             </label>
++            <div className="grid gap-1 text-sm font-medium text-slate-700">
++              <label htmlFor="fleet-access-password">Contraseña</label>
++              <div className="fleet-password">
++                <input id="fleet-access-password" value={password} onChange={event => setPassword(event.target.value)}
++                  type={passwordVisible ? 'text' : 'password'} autoComplete="current-password" required />
++                <button type="button" aria-label={passwordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
++                  onClick={() => setPasswordVisible(value => !value)}>
++                  {passwordVisible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
++                </button>
++              </div>
++            </div>
+             {loginError && <p className="text-sm text-red-700" role="alert">{loginError}</p>}
+             <button type="submit" disabled={submitting}
+-              className="min-h-11 rounded-md bg-brand-600 px-4 text-sm font-medium text-white disabled:opacity-60">
++              className="min-h-12 rounded-full bg-brand-600 px-4 text-base font-medium text-white disabled:opacity-60">
+               {submitting ? 'Iniciando sesión…' : 'Iniciar sesión'}
+             </button>
+           </form>
+diff --git a/src/main.tsx b/src/main.tsx
+index 6b77ca2..a5dc723 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -2,6 +2,7 @@ import {createRoot} from 'react-dom/client';
+ import { readOnlyPreview } from './services/supabasePilot';
+ import App from './App.tsx';
+ import './index.css';
++import './mobile-fleet.css';
+ 
+ createRoot(document.getElementById('root')!).render(<>
+   {readOnlyPreview && <div role="status" className="bg-slate-800 px-3 py-1 text-center text-xs text-white">Vista previa de Vektor Flota · Solo lectura</div>}
+diff --git a/src/mobile-fleet.css b/src/mobile-fleet.css
+new file mode 100644
+index 0000000..df25a00
+--- /dev/null
++++ b/src/mobile-fleet.css
+@@ -0,0 +1,103 @@
++.fleet-mobile-nav { display: none; }
++.fleet-issue-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
++.fleet-issue-search {
++  display: flex; align-items: center; gap: 8px; min-height: 42px; min-width: min(15rem, 100%); flex: 1;
++  border: 1px solid #b8c9c4; border-radius: 24px; background: #fff; color: #344e48; padding: 0 12px;
++}
++.fleet-issue-search input { width: 100%; min-width: 0; min-height: 40px; font-size: 16px; }
++.fleet-filter-trigger, .fleet-sheet-primary {
++  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
++  padding: 4px 16px; border-radius: 24px; font-size: .875rem; font-weight: 650;
++}
++.fleet-filter-trigger { color: #244b43; border: 1px solid #8fa69d; background: #fff; }
++.fleet-sheet-primary { color: white; background: #245047; }
++.fleet-sheet-primary:active { background: #153d34; }
++.fleet-preview-summary { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: #193a33; }
++.fleet-preview-summary p, .fleet-preview-empty { font-size: .875rem; color: #435e56; }
++.fleet-preview-hours { margin-inline-start: auto; font-size: .875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
++.fleet-preview-fault {
++  width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
++  padding: 10px 12px; border: 1px solid #debda6; border-radius: 10px; background: #f8eee5; color: #593725; text-align: left;
++}
++.fleet-preview-fault :is(strong, small) { display: block; }
++.fleet-preview-fault svg { flex: none; }
++.fleet-dvir-progress {
++  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px;
++  align-items: center; color: #435e56; font-variant-numeric: tabular-nums;
++}
++.fleet-dvir-progress progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: #245047; }
++@media screen and (width < 64rem) {
++  .fleet-mobile-nav {
++    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: none; background: #fff;
++    color: #41554f; border-top: 1px solid #d2dcd7; padding: 2px 4px max(2px, env(safe-area-inset-bottom));
++  }
++  .fleet-mobile-nav button {
++    min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
++    gap: 2px; touch-action: manipulation; font-size: .75rem; font-weight: 580;
++  }
++  .fleet-nav-icon { display: grid; place-items: center; width: 53px; height: 28px; border-radius: 20px; }
++  .fleet-mobile-nav button[aria-current] { color: #153f34; }
++  .fleet-mobile-nav button[aria-current] .fleet-nav-icon { background: #dcece4; }
++  .fleet-mobile-nav button:active .fleet-nav-icon { background: #c9e3d5; }
++  .fleet-mobile-nav button:focus-visible { outline: 2px solid #245047; outline-offset: -3px; border-radius: 8px; }
++}
++@media screen and (width < 40rem) {
++  .fleet-workspace { background: #f3f6f4; }
++  .fleet-workspace > main > :is(section, div) { min-width: 0; }
++  .fleet-workspace nav[aria-label="Ruta actual"] { flex-wrap: wrap; }
++  .fleet-workspace [data-fleet-section] :is(input[type=search], input[type=text], input[type=number], input[type=date], select, textarea) {
++    font-size: 16px;
++  }
++  .fleet-workspace [data-fleet-section] [role=group][aria-label="Filtrar por estado"] button { min-height: 44px; }
++  dialog.fleet-modal {
++    margin: auto 0 0;
++    inset-inline: 0;
++    width: 100%;
++    max-width: 100%;
++  }
++  .fleet-modal-panel {
++    max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top)));
++    border-radius: 20px 20px 0 0; border-inline: 0; border-bottom: 0;
++  }
++  .fleet-modal-close { min-width: 48px; min-height: 48px; }
++  .fleet-modal-footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
++  .fleet-modal-footer .fleet-sheet-primary { width: 100%; min-height: 48px; }
++  .fleet-modal :is(select, input:not([type=checkbox]):not([type=radio]), textarea) { min-height: 44px; font-size: 16px; }
++  .fleet-filter-trigger { min-height: 48px; }
++  .fleet-issue-search, .fleet-issue-search input { min-height: 46px; }
++  .issue-worklist .issue-mobile-summary { padding-block: 12px; }
++  .issue-mobile-summary button { min-height: 44px; font-size: .875rem; }
++  .issue-mobile-summary button span:first-child { font-size: .75rem; font-weight: 650; }
++  .list-column-tools button { min-height: 44px; }
++  .fleetio-table [data-route-primary] { min-height: 44px; }
++}
++@media (prefers-reduced-motion: no-preference) and (width < 40rem) {
++  .fleet-modal-panel { animation: fleet-sheet-enter 170ms ease-out; }
++  @keyframes fleet-sheet-enter { from { transform: translateY(14px); opacity: .8; } }
++}
++.fleet-wo-action { display: none; }
++@media screen and (width < 40rem) {
++  .fleet-wo-complete-desktop { display: none; }
++  [data-fleet-section="work-orders"]:has(.fleet-wo-action) { padding-bottom: 82px; }
++  .fleet-wo-action {
++    display: flex; position: fixed; z-index: 21; inset-inline: 0;
++    bottom: calc(59px + max(2px, env(safe-area-inset-bottom)));
++    padding: 8px 16px; border-top: 1px solid #d2dcd7; background: #fff;
++  }
++  .fleet-wo-action button { width: 100%; min-height: 48px; }
++  .fleet-dvir-results { gap: 6px; }
++  .fleet-dvir-results button { min-height: 44px; padding-inline: 13px; border-radius: 24px; }
++  .fleet-dvir-confirm, .fleet-receipt-confirm { min-height: 48px; border-radius: 24px; }
++  .fleet-receipt :is(input, select, button) { min-height: 44px; }
++  .fleet-receipt .fleet-receipt-confirm { min-height: 48px; }
++}
++.fleet-password {
++  display: flex; align-items: stretch; border: 1px solid #b6c5cf; border-radius: 8px; background: #fff;
++}
++.fleet-password:focus-within { outline: 2px solid #216691; outline-offset: 2px; }
++.fleet-password input { min-width: 0; width: 100%; padding: 0 12px; font-size: 16px; }
++.fleet-password button { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 8px; }
++.fleet-password input:focus { outline: 0; }
++@media screen and (width < 64rem) {
++  .fleet-topbar { padding-top: env(safe-area-inset-top); height: calc(56px + env(safe-area-inset-top)); }
++}
+diff --git a/src/views/FleetMapView.tsx b/src/views/FleetMapView.tsx
+index c555c5b..00f5df5 100644
+--- a/src/views/FleetMapView.tsx
++++ b/src/views/FleetMapView.tsx
+@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
+ import { ExternalLink, Search } from 'lucide-react';
+ import { lastPositions, positionAge } from '../services/telemetry';
+ import { VehicleBadge } from '../components/VehicleBadge';
++import { MobileAssetPreview, opensAssetPreview } from '../components/MobileAssetPreview';
+ import { useCurrentRoute } from '../hooks/useFleetNavigation';
+ import { useFleet } from '../store/FleetContext';
+ import type { RouteState } from '../types/fleet';
+@@ -20,6 +21,7 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
+   const status = route.initialFilter ?? 'Todos';
+   const projectId = state.settings.activeProjectId;
+   const [now, setNow] = useState(Date.now);
++  const [previewAssetId, setPreviewAssetId] = useState<string | null>(null);
+   useEffect(() => {
+     const id = window.setInterval(() => setNow(Date.now()), 1000);
+     return () => window.clearInterval(id);
+@@ -74,7 +76,13 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
+             return (
+             <li key={vehicle.id}>
+               <button type="button" data-route-focus={'map-vehicle-' + vehicle.id} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50"
+-                onClick={() => onNavigate({ section: 'vehicle-detail', selectedVehicleId: vehicle.id, selectedVehicleTab: 'resumen' })}>
++                onClick={() => {
++                  if (opensAssetPreview()) {
++                    setPreviewAssetId(vehicle.id);
++                  } else {
++                    onNavigate({ section: 'vehicle-detail', selectedVehicleId: vehicle.id, selectedVehicleTab: 'resumen' });
++                  }
++                }}>
+                 <VehicleBadge type={vehicle.type} status={vehicle.status} size="md" photoUrl={getVehiclePhotoUrl(vehicle)} alt={vehicle.name} />
+                 <span className="min-w-0 flex-1">
+                   <span className="block text-sm font-semibold text-slate-900">{vehicle.code} · {vehicle.name}</span>
+@@ -97,6 +105,7 @@ export const FleetMapView: React.FC<FleetMapViewProps> = ({ onNavigate }) => {
+           );})}
+         </ul>
+       </div>
++      {previewAssetId && <MobileAssetPreview routeFocus={`map-vehicle-${previewAssetId}`} assetId={previewAssetId} onClose={() => setPreviewAssetId(null)} onNavigate={onNavigate} />}
+     </section>
+   );
+ };
+diff --git a/src/views/InspectionsView.tsx b/src/views/InspectionsView.tsx
+index 047b051..00e40ea 100644
+--- a/src/views/InspectionsView.tsx
++++ b/src/views/InspectionsView.tsx
+@@ -139,6 +139,7 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+   const gradedWeekly = revision === 3 || revision === 4;
+   const scale = revision === 3 ? legacyGradeScale : gradeScale;
+   const ready=Boolean(activeTemplate && sheets.length===pages(activeTemplate));
++  const answeredItems = activeTemplate?.items.filter((item) => responses[item.id]?.result).length ?? 0;
+   const [paperReviewed,setPaperReviewed]=useState(false);
+   const draft={paperReviewed,vehicleCode:state.vehicles.find(v=>v.id===runVehicleId)?.code,templateItems:activeTemplate?.items,submitted:false,runFormId,runVehicleId,runOperatorId,runOdometer,runHorometer,runNotes,runSignature,runAttachments,runClock,requestId,responses};
+   const [draftStatus,setDraftStatus]=useState('');
+@@ -725,7 +726,7 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+             <button
+               type="submit"
+               form="run-dvir-form" disabled={photoBusy || !ready || !paperReviewed}
+-              className="rounded-md bg-brand-600 px-4 py-2 text-xs font-medium text-white hover:bg-brand-800"
++              className="fleet-dvir-confirm rounded-md bg-brand-600 px-4 py-2 text-xs font-medium text-white hover:bg-brand-800 disabled:opacity-50"
+             >
+               Confirmar inspección
+             </button>
+@@ -826,7 +827,13 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+ 
+           {activeTemplate && sheets.length>0 && (
+             <div className="space-y-2.5 border-t border-slate-200 pt-3">
+-              <div className="font-semibold text-slate-800">Revisar marcas del checklist</div>
++              <div className="fleet-dvir-progress">
++                <span className="font-semibold text-slate-800">Revisar marcas del checklist</span>
++                <span>{answeredItems} de {activeTemplate.items.length}</span>
++                {activeTemplate.items.length > 0 && (
++                  <progress aria-label="Puntos contestados" value={answeredItems} max={activeTemplate.items.length} />
++                )}
++              </div>
+               {activeTemplate.items.map((item) => {
+                 const choices = [...(openDefects.get(item.id)?.values() || [])].filter(issue => !(gradedWeekly || item.criticalOnFail) || issue.priority === 'Crítica');
+                 const current = responses[item.id] || { note: '' };
+@@ -843,7 +850,7 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ initialSubTab,
+                           {item.criticalOnFail ? ' · Crítico' : ''}
+                         </span>
+                       </div>
+-                      <div className="flex flex-wrap items-center gap-1">
++                      <div className="fleet-dvir-results flex flex-wrap items-center gap-1">
+                         {checklistResults(revision, isWeeklyPaper(activeTemplate)).map(opt => {
+                           const grade = gradedWeekly ? scale.find(value => value.result === opt) : undefined;
+                           return (
+diff --git a/src/views/IssuesView.tsx b/src/views/IssuesView.tsx
+index 7d885aa..71145dc 100644
+--- a/src/views/IssuesView.tsx
++++ b/src/views/IssuesView.tsx
+@@ -114,6 +114,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+       (!query.trim() || searchText.includes(query.trim().toLowerCase()));
+   });
+   const [faultModalOpen, setFaultModalOpen] = useState(false);
++  const [filtersOpen, setFiltersOpen] = useState(false);
+   const [faultDraft, setFaultDraft] = useState({
+     code: '',
+     vehicleId: state.vehicles[0]?.id || '',
+@@ -1003,8 +1004,20 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+       <section aria-label="Filtros de fallas" className="space-y-2">
+         <CountFilters options={subTab === 'issues' ? issueOptions : faultOptions}
+           value={statusFilter} onChange={value => updateRoute({initialFilter: value === 'Todas' ? undefined : value})} />
+-        <details className="text-xs text-slate-600">
+-          <summary className="w-fit cursor-pointer text-brand-700">Más filtros{Object.entries(filters).some(([key, v]) => key !== 'initialFilter' && v) ? ' · activos' : ''}</summary>
++        <div className="fleet-issue-tools">
++          <label className="fleet-issue-search">
++            <Search size={18} aria-hidden="true" />
++            <input type="search" aria-label="Buscar fallas" value={query} placeholder="Código, equipo o texto"
++              onChange={event => updateRoute({ query: event.target.value || undefined })} />
++          </label>
++          <button type="button" className="fleet-filter-trigger" onClick={() => setFiltersOpen(true)}>
++            Filtros{Object.entries(filters).some(([key, value]) => key !== 'initialFilter' && key !== 'query' && value) ? ' · activos' : ''}
++          </button>
++        </div>
++        <Modal open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filtros"
++          footer={<button type="button" className="fleet-sheet-primary" onClick={() => setFiltersOpen(false)}>
++            {subTab === 'issues' ? `Ver ${filtered.length} fallas` : `Ver ${faultRows.length} códigos`}
++          </button>}>
+           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+         <label className="grid gap-1 text-xs">Equipo<select className={filterClass} value={route.filterAsset ?? ''} onChange={e => updateRoute({filterAsset: e.target.value || undefined})}>
+           <option value="">Todos</option>{equipment.map(v => <option key={v.id} value={v.id}>{v.code}</option>)}
+@@ -1022,13 +1035,12 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+         </> : <label className="grid gap-1 text-xs">Severidad<select className={filterClass} value={route.faultSeverity ?? ''} onChange={e => updateRoute({faultSeverity:e.target.value || undefined})}>
+           <option value="">Todas</option>{['Crítica','Alta','Media','Informativa'].map(s => <option key={s}>{s}</option>)}
+         </select></label>}
+-        <label className="grid gap-1 text-xs">Buscar<input type="search" className={filterClass} value={query} onChange={e=>updateRoute({query:e.target.value || undefined})} placeholder="Código o texto"/></label>
+         <label className="grid gap-1 text-xs">Reporte desde<input type="date" className={filterClass} value={route.reportFrom ?? ''} max={route.reportTo} onChange={e=>updateRoute({reportFrom:e.target.value || undefined})}/></label>
+         <label className="grid gap-1 text-xs">Hasta<input type="date" className={filterClass} value={route.reportTo ?? ''} min={route.reportFrom} onChange={e=>updateRoute({reportTo:e.target.value || undefined})}/></label>
+         {Object.values(filters).some(Boolean) && <div className="flex items-end gap-2 text-xs"><button type="button" className="h-9 text-brand-700 underline" onClick={clearFilters}>Limpiar</button>
+           {route.group && <span>{fleetLabel(route.group)}</span>}{route.code && <span>{route.code}</span>}</div>}
+           </div>
+-        </details>
++        </Modal>
+       </section>
+       {subTab === 'faults' ? (
+         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+@@ -1227,7 +1239,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+                         }
+                       >
+                         <td className="issue-mobile-summary sm:hidden">
+-                          <button type="button" className="block w-full text-left text-xs font-semibold">
++                          <button type="button" data-route-primary className="block w-full text-left text-xs font-semibold">
+                             <span className="block text-brand-800">{veh?.code || iss.vehicleId} · {iss.code}</span>
+                             <span className="block whitespace-normal break-words">{iss.title}</span>
+                           </button>
+diff --git a/src/views/PurchasingView.tsx b/src/views/PurchasingView.tsx
+index 507e809..57ba7e5 100644
+--- a/src/views/PurchasingView.tsx
++++ b/src/views/PurchasingView.tsx
+@@ -628,16 +628,15 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+     resetForm();
+   };
+ 
+-  const openReceiptPanel = (po: PurchaseOrder, prefillPending: boolean) => {
+-    if (expandedReceiptsPoId === po.id && !prefillPending) {
++  const toggleReceiptPanel = (po: PurchaseOrder) => {
++    if (expandedReceiptsPoId === po.id) {
+       setExpandedReceiptsPoId(null);
+       return;
+     }
+     setExpandedReceiptsPoId(po.id);
+     const nextDrafts: Record<string, string> = {};
+     po.items.forEach((it) => {
+-      const rem = Math.max(0, Number((it.quantity - (it.receivedQty || 0)).toFixed(3)));
+-      nextDrafts[it.id] = prefillPending && rem > 0 ? String(rem) : '0';
++      nextDrafts[it.id] = '0';
+     });
+     setReceiveDrafts(nextDrafts);
+     setReceiveNote('');
+@@ -1634,10 +1633,11 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+                   {hasPendingReceipt && can('purchasing:receive') ? (
+                     <button
+                       type="button"
+-                      onClick={() => openReceiptPanel(po, true)}
++                      aria-expanded={isViewingReceipts}
++                      onClick={() => toggleReceiptPanel(po)}
+                       className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#2156a6] px-3 py-2 text-center text-sm font-bold text-white hover:bg-[#174383]"
+                     >
+-                      Confirmar recepción
++                      Registrar recepción
+                     </button>
+                   ) : null}
+ 
+@@ -1668,7 +1668,7 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+                       </button>
+                       <button
+                         type="button"
+-                        onClick={() => openReceiptPanel(po, false)}
++                        onClick={() => toggleReceiptPanel(po)}
+                         className={BTN_CARD_ACTION}
+                       >
+                         <Layers className="h-4 w-4 shrink-0" />
+@@ -1914,7 +1914,7 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+                   {isViewingReceipts ? (
+                     <form
+                       onSubmit={(e) => handleConfirmReception(po, e)}
+-                      className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
++                      className="fleet-receipt space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
+                     >
+                       <div className="flex items-center justify-between">
+                         <h4 className="text-sm font-bold text-slate-900">
+@@ -1994,7 +1994,8 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+                                         [it.id]: e.target.value,
+                                       }))
+                                     }
+-                                    className="w-28 rounded-lg border border-gray-300 bg-white px-2 py-1 text-right text-sm tabular-nums"
++                                    inputMode="decimal"
++                                    className="fleet-receipt-quantity w-28 rounded-lg border border-gray-300 bg-white px-2 py-1 text-right text-sm tabular-nums"
+                                   />
+                                 </label>
+                               ) : null}
+@@ -2036,7 +2037,7 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
+                           </div>
+                           <button
+                             type="submit"
+-                            className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#2156a6] px-3 py-2 text-sm font-bold text-white hover:bg-[#174383]"
++                            className="fleet-receipt-confirm inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#2156a6] px-3 py-2 text-sm font-bold text-white hover:bg-[#174383]"
+                           >
+                             Confirmar recepción
+                           </button>
+diff --git a/src/views/VehiclesView.tsx b/src/views/VehiclesView.tsx
+index b385940..f38b4fc 100644
+--- a/src/views/VehiclesView.tsx
++++ b/src/views/VehiclesView.tsx
+@@ -1,5 +1,6 @@
+ import { TablePager } from '../components/TablePager';
+ import { ListTable } from '../components/ListTable';
++import { MobileAssetPreview, opensAssetPreview } from '../components/MobileAssetPreview';
+ import { EditRecordButton } from '../components/RecordEditor';
+ import { CountFilters, MoreFilters } from '../components/CountFilters';
+ import { fleetLabel } from '../utils/displayLabels';
+@@ -120,6 +121,7 @@ function loadSavedVehiclesFilter(): SavedVehiclesFilter {
+ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNavigate }) => {
+   const { state, authUser, can, bulkUpdateVehicles, updateVehicle } = useFleet();
+   const { route, updateRoute } = useCurrentRoute();
++  const [previewAssetId, setPreviewAssetId] = useState<string | null>(null);
+   // Legacy list preferences only seed an ordinary visit. Explicit links describe their own cohort.
+   const [legacy] = useState(() => Object.keys(route).every((k) => k === 'section' || k === 'subTab')
+     ? loadSavedVehiclesFilter() : defaults);
+@@ -536,12 +538,10 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+                         i.vehicleId === veh.id &&
+                         (i.status === 'Abierta' || i.status === 'En atención')
+                     ).length;
+-                    const openVehicle = () =>
+-                      onNavigate({
+-                        section: 'vehicle-detail',
+-                        selectedVehicleId: veh.id,
+-                        selectedVehicleTab: 'resumen',
+-                      });
++                    const openVehicle = () => {
++                      if (opensAssetPreview()) setPreviewAssetId(veh.id);
++                      else onNavigate({ section: 'vehicle-detail', selectedVehicleId: veh.id, selectedVehicleTab: 'resumen' });
++                    };
+                     return (
+                       <tr
+                         key={veh.id}
+@@ -747,6 +747,7 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+           </div>
+         </>
+       )}
++      {previewAssetId && <MobileAssetPreview assetId={previewAssetId} onClose={() => setPreviewAssetId(null)} onNavigate={onNavigate} />}
+     </div>
+   );
+ };
+diff --git a/src/views/WorkOrdersView.tsx b/src/views/WorkOrdersView.tsx
+index d35c3ad..c6fc1f1 100644
+--- a/src/views/WorkOrdersView.tsx
++++ b/src/views/WorkOrdersView.tsx
+@@ -399,7 +399,7 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
+                 <button
+                   type="button"
+                   onClick={openCompletion}
+-                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3.5 text-xs font-medium text-white hover:bg-brand-800 whitespace-nowrap"
++                  className="fleet-wo-complete-desktop inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3.5 text-xs font-medium text-white hover:bg-brand-800 whitespace-nowrap"
+                 >
+                   <CheckCircle2 className="h-4 w-4" />
+                   Completar OT
+@@ -420,6 +420,14 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
+           </div>
+         </div>
+ 
++        {!isLocked && can('workorder:manage') && (
++          <div className="fleet-wo-action no-print">
++            <button type="button" className="fleet-sheet-primary" onClick={openCompletion}>
++              <CheckCircle2 size={18} aria-hidden="true" /> Completar OT
++            </button>
++          </div>
++        )}
++
+         {/* Safe Equipment Release Gate Banner (B-03) */}
+         {selectedWo.status === 'Completada' && veh?.status === 'Pendiente de liberación' && (
+           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-md border border-indigo-300 bg-indigo-50 px-4 py-3 text-xs text-indigo-900">

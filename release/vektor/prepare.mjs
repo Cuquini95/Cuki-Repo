@@ -17,6 +17,7 @@ mkdirSync(directory, {recursive:true});
 execFileSync('tar', ['-xzf', archive, '-C', directory]);
 execFileSync('git', ['apply','--unidiff-zero','--whitespace=nowarn',join(here,'changes.patch')], {cwd:directory,stdio:'inherit'});
 cpSync(join(here,'files'),directory,{recursive:true});
+execFileSync('git', ['apply','--whitespace=nowarn',join(here,'mobile.patch')], {cwd:directory,stdio:'inherit'});
 for (const [name,digest] of Object.entries(manifest.files)) {
   if (!manifest.generated.includes(name) && sha(join(directory,name)) !== digest) throw Error('Contenido inesperado en '+name);
 }
