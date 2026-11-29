@@ -375,23 +375,33 @@ index ec521df..9083545 100644
 -                      : 'Mantener'}
 +                      : r.recommendation}
 diff --git a/src/hooks/useSupabasePilot.ts b/src/hooks/useSupabasePilot.ts
-index b2e11a5..f7bbbc8 100644
+index b2e11a5..f26fb2c 100644
 --- a/src/hooks/useSupabasePilot.ts
 +++ b/src/hooks/useSupabasePilot.ts
-@@ -0,0 +1 @@
+@@ -0,0 +1,2 @@
++import { confirmedLinkedConversion } from '../utils/linkedWorkOrder';
 +import { DEFAULT_PROJECT, openProject, pendingFleetKey } from '../utils/projectSession';
-@@ -11 +12 @@ import {
+@@ -11 +13 @@ import {
 -  getPilotMember, readPilotRevision, readPilotSnapshot, supabase, savePilotState,
 +  getMemberProjects, PILOT_PROJECT_ID, getPilotMember, readPilotRevision, readPilotSnapshot, supabase, savePilotState,
-@@ -27 +28 @@ interface Baseline {
+@@ -27 +29 @@ interface Baseline {
 -const draftKey = (uid: string) => 'vektor-free-pending:' + uid;
 +const draftKey = (uid: string) => pendingFleetKey(PILOT_PROJECT_ID, uid);
-@@ -88,0 +90,5 @@ export function useSupabasePilot(
+@@ -36 +38 @@ function mergeEdits(base: FleetState, local: FleetState, remote: FleetState) {
+-    mergeVehicleEdits(base, local, remote);
++    mergeVehicleEdits(base, local, remote) ?? confirmedLinkedConversion(base, local, remote);
+@@ -88,0 +91,5 @@ export function useSupabasePilot(
 +          if (PILOT_PROJECT_ID === DEFAULT_PROJECT && !new URLSearchParams(location.search).has('workspace')) {
 +            const allowed = await getMemberProjects(authUser.uid);
 +            if (cancelled) return;
 +            if (allowed.length) { openProject(allowed[0]); return; }
 +          }
+@@ -326,0 +334 @@ export function useSupabasePilot(
++  const getConfirmedState = () => baseline.current?.uid === authUser?.uid ? baseline.current?.state : undefined;
+@@ -332 +340,2 @@ export function useSupabasePilot(
+-    confirmedState: baseline.current?.uid === authUser?.uid ? baseline.current?.state : undefined,
++    getConfirmedState,
++    confirmedState: getConfirmedState(),
 diff --git a/src/main.tsx b/src/main.tsx
 index c955b98..6b77ca2 100644
 --- a/src/main.tsx
@@ -487,10 +497,11 @@ index 2f4edfd..06b8ccf 100644
 @@ -63,0 +86 @@ export async function getPilotMember(userId: string): Promise<PilotMember | null
 +  if (readOnlyPreview && data) return {...data, role:'readonly', can_pay_purchases:false} as PilotMember;
 diff --git a/src/store/FleetContext.tsx b/src/store/FleetContext.tsx
-index f52bf75..83dc2fe 100644
+index f52bf75..d9f7c4c 100644
 --- a/src/store/FleetContext.tsx
 +++ b/src/store/FleetContext.tsx
-@@ -0,0 +1,7 @@
+@@ -0,0 +1,8 @@
++import { linkNewWorkOrder, openOrderForSource } from '../utils/linkedWorkOrder';
 +import { GROUPS, VEHICLE_TYPES, PM_LEVELS } from '../utils/vehicleOptions';
 +import {applyCycleCount, type CountAction} from '../utils/cycleCount';
 +import { expenseRegistrationError } from '../utils/vehicleCosts';
@@ -498,67 +509,68 @@ index f52bf75..83dc2fe 100644
 +import { applyWorkshopCommand, type WorkshopCommand } from '../utils/workshopPlanning';
 +import { applyPmProgram, deferServiceReminder } from '../utils/pmControls';
 +import { createPmSchedule } from '../utils/pmSchedule';
-@@ -5,0 +13,2 @@ import {toggleReading} from '../utils/meterCorrection';
+@@ -5,0 +14,2 @@ import {toggleReading} from '../utils/meterCorrection';
 +import { saveTmfRoster, saveTmfException } from '../utils/tmfDailyRoster';
 +import type { TmfEvidenceDocument, TmfSlot } from '../types/fleet';
-@@ -12,0 +22,2 @@ import { applyVehicleCollaboration, getFollowedVehicleActivity, getFollowedVehic
+@@ -12,0 +23,2 @@ import { applyVehicleCollaboration, getFollowedVehicleActivity, getFollowedVehic
 +import { vehicleMoneyColumns, vehicleMoneyInput } from '../utils/vehicleFinancials';
 +import { vehicleRegistration } from '../utils/vehicleRegistration';
-@@ -17 +28 @@ import { useSupabasePilot } from '../hooks/useSupabasePilot';
+@@ -17 +29 @@ import { useSupabasePilot } from '../hooks/useSupabasePilot';
 -import { PILOT_PROJECT_ID, type CloudUser, type PilotMember } from '../services/supabasePilot';
 +import { PILOT_PROJECT_ID, readOnlyPreview, type CloudUser, type PilotMember } from '../services/supabasePilot';
-@@ -80 +91 @@ import {
+@@ -80 +92 @@ import {
 -import { recordSupplierQuote, quoteTerms } from '../utils/supplierQuotes';
 +import { recordSupplierQuote, quoteTerms, sameQuoteTerms } from '../utils/supplierQuotes';
-@@ -303 +314,2 @@ export function applyAddFuelEntry(
+@@ -303 +315,2 @@ export function applyAddFuelEntry(
 -  const vehicle = prev.vehicles.find((v) => v.id === payload.vehicleId);
 +  if (!prev.settings.fuelEnabled) return { next: prev, result: { ok: false, error: 'Combustible desactivado para este proyecto.' } };
 +  const vehicle = prev.vehicles.find(v => v.id === payload.vehicleId && (!v.projectId || v.projectId === prev.settings.activeProjectId));
-@@ -305 +317 @@ export function applyAddFuelEntry(
+@@ -305 +318 @@ export function applyAddFuelEntry(
 -  if (payload.liters <= 0 || payload.pricePerLiter <= 0) {
 +  if (!Number.isFinite(payload.liters) || !Number.isFinite(payload.pricePerLiter) || payload.liters <= 0 || payload.pricePerLiter <= 0) {
-@@ -415,2 +427,2 @@ interface FleetContextValue {
+@@ -415,2 +428,2 @@ interface FleetContextValue {
 -  addVehicle: (v: Omit<Vehicle, 'id'>) => ActionResult<Vehicle>;
 -  saveRecordEdit: (kind: EditKind, id: string, changes: EditChanges, reason: string) => Promise<ActionResult & { pending?: boolean }>;
 +  addVehicle: (v: Omit<Vehicle, 'id'>, programId?: string) => ActionResult<Vehicle>;
 +  saveRecordEdit: (kind: EditKind, id: string, changes: EditChanges, reason: string, decisionReview?: AuditLogEntry['decisionReview']) => Promise<ActionResult & { pending?: boolean }>;
-@@ -440 +452 @@ interface FleetContextValue {
+@@ -440 +453 @@ interface FleetContextValue {
 -  toggleVoidMeterReading: (readingId: string) => ActionResult;
 +  toggleVoidMeterReading: (readingId: string, voided:boolean) => ActionResult;
-@@ -469 +481 @@ interface FleetContextValue {
+@@ -469 +482 @@ interface FleetContextValue {
 -  snoozeServiceReminder: (id: string, days: number) => ActionResult;
 +  snoozeServiceReminder: (id: string, until: string, reason: string) => ActionResult;
-@@ -472,0 +485 @@ interface FleetContextValue {
+@@ -472,0 +486,2 @@ interface FleetContextValue {
++  createLinkedWorkOrder: (payload: Omit<WorkOrder, 'id' | 'code' | 'createdAt' | 'statusLog'>) => Promise<ActionResult<WorkOrder>>;
 +  workshopCommand: (orderId: string, command: WorkshopCommand) => ActionResult;
-@@ -490,0 +504 @@ interface FleetContextValue {
+@@ -490,0 +506 @@ interface FleetContextValue {
 +  cycleCount: (action:CountAction) => ActionResult;
-@@ -501,0 +516,2 @@ interface FleetContextValue {
+@@ -501,0 +518,2 @@ interface FleetContextValue {
 +  saveValuationRoster: (day: string, rosterId: string | undefined, slots: TmfSlot[], evidence: string) => ActionResult;
 +  authorizeValuationException: (day: string, rosterId: string, slot: TmfSlot, reason: string, evidence: string, document: TmfEvidenceDocument) => ActionResult;
-@@ -710 +726,2 @@ function preparePilotState(snapshot: FleetState, member: PilotMember): FleetStat
+@@ -710 +728,2 @@ function preparePilotState(snapshot: FleetState, member: PilotMember): FleetStat
 -  const project = snapshot.settings?.projects?.find((item) => item.id === PILOT_PROJECT_ID) ?? defaults.projects[0];
 +  const project = snapshot.settings?.projects?.find((item) => item.id === PILOT_PROJECT_ID) ?? defaults.projects.find(p => p.id === PILOT_PROJECT_ID);
 +  if (!project) throw new Error('Falta la configuración del proyecto seleccionado.');
-@@ -780,0 +798 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -780,0 +800 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +    if (action === 'purchasing:pay' && !cloudProfile?.can_pay_purchases) return false;
-@@ -791 +809 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -791 +811 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -  const saveRecordEdit: FleetContextValue['saveRecordEdit'] = async (kind,id,changes,reason) => {
 +  const saveRecordEdit: FleetContextValue['saveRecordEdit'] = async (kind,id,changes,reason,decisionReview) => {
-@@ -800 +818 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -800 +820 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -          targetId:id, summary:result.summary };
 +          targetId:id, summary:result.summary, ...(decisionReview ? {decisionReview} : {}) };
-@@ -811 +829 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -811 +831 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -  const addVehicle = (v: Omit<Vehicle, 'id'>): ActionResult<Vehicle> => {
 +  const addVehicle = (v: Omit<Vehicle, 'id'>, programId?: string): ActionResult<Vehicle> => {
-@@ -813,3 +831,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -813,3 +833,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    if (state.vehicles.some((ex) => ex.code.toLowerCase() === v.code.trim().toLowerCase())) {
 -      return { ok: false, error: `Ya existe un equipo con el código ${v.code}.` };
 -    }
 +    if (v.projectId && v.projectId !== state.settings.activeProjectId) return {ok:false,error:'Activo fuera del proyecto seleccionado.'};
 +    if (programId && !can('reminder:manage')) return deny('aplicar programa de servicio');
-@@ -818,0 +836 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -818,0 +838 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +      code: v.code.trim().toUpperCase(),
-@@ -832,4 +850,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -832,4 +852,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    setState((prev) => ({
 -      ...prev,
 -      vehicles: [created, ...prev.vehicles],
@@ -575,12 +587,12 @@ index f52bf75..83dc2fe 100644
 +      try { return applyPmProgram(next, programId, created.id, initialMeter.date,
 +        {recordedAt: new Date().toISOString(), actorId: authUser?.uid || '', actorName: prev.settings.activeUserName}).state; }
 +      catch (cause) { error = (cause as Error).message; return prev; }
-@@ -836,0 +863 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -836,0 +865 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +    if (error) return {ok:false, error};
-@@ -1023 +1050 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1023 +1052 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -  const toggleVoidMeterReading = (readingId: string): ActionResult => {
 +  const toggleVoidMeterReading = (readingId: string, voided: boolean): ActionResult => {
-@@ -1025 +1052,10 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1025 +1054,10 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    setState(prev=>toggleReading(prev,readingId));
 +    if (!state.meterReadings.some(r => r.id === readingId)) return {ok:false, error:'Lectura no disponible.'};
 +    const at = new Date().toISOString();
@@ -592,7 +604,7 @@ index f52bf75..83dc2fe 100644
 +        action:voided ? 'meter:void' : 'meter:restore', summary:voided ? 'Lectura anulada.' : 'Lectura restaurada.'};
 +      return {...next, auditLogs:[audit,...(prev.auditLogs || [])].slice(0,200)};
 +    });
-@@ -1207,10 +1243,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1207,10 +1245,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    const created: ServiceReminder = {
 -      ...payload,
 -      id: uid('sr'),
@@ -612,10 +624,10 @@ index f52bf75..83dc2fe 100644
 +    } catch (error) {
 +      return { ok: false, error: (error as Error).message };
 +    }
-@@ -1222 +1257 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1222 +1259 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -  const snoozeServiceReminder = (id: string, days: number): ActionResult => {
 +  const snoozeServiceReminder: FleetContextValue['snoozeServiceReminder'] = (id, until, reason) => {
-@@ -1224,6 +1259,5 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1224,6 +1261,5 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    const target = new Date();
 -    target.setDate(target.getDate() + days);
 -    const until = target.toISOString().slice(0, 10);
@@ -627,13 +639,60 @@ index f52bf75..83dc2fe 100644
 +    flushSync(() => setState(prev => {
 +      try { return deferServiceReminder(prev, id, until, reason, authUser?.uid || '', recordedAt); }
 +      catch (cause) { error = (cause as Error).message; return prev; }
-@@ -1231,2 +1265,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1231,2 +1267,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    pushToast({ title: `Recordatorio pospuesto ${days} días`, tone: 'info' });
 -    return { ok: true };
 +    if (error) return {ok:false, error};
 +    pushToast({title: 'Prórroga registrada', detail: 'Reactivación ' + until, tone:'success'});
 +    return {ok:true};
-@@ -1332,0 +1368,16 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1267,5 +1304,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-      const existing = prev.workOrders.find(order => order.vehicleId === payload.vehicleId &&
+-        !['Completada', 'Cancelada'].includes(order.status) &&
+-        (payload.linkedIssueIds.some(id => order.linkedIssueIds.includes(id)) ||
+-          payload.linkedReminderIds.some(id => order.linkedReminderIds.includes(id))));
+-      if (existing && payload.linkedIssueIds.length + payload.linkedReminderIds.length === 1) {
++      const existing = openOrderForSource(prev, payload);
++      if (existing) {
+@@ -1305,18 +1339 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-      const order = created;
+-      return {
+-        ...prev,
+-        workOrders: [order, ...prev.workOrders],
+-        issues: prev.issues.map((iss) =>
+-          order.linkedIssueIds.includes(iss.id)
+-            ? { ...iss, status: 'En atención', workOrderId: order.id }
+-            : iss
+-        ),
+-        serviceReminders: prev.serviceReminders.map((sr) =>
+-          order.linkedReminderIds.includes(sr.id) ? { ...sr, linkedWorkOrderId: order.id } : sr
+-        ),
+-        vehicles: prev.vehicles.map((v) =>
+-          v.id === order.vehicleId && (v.status === 'Activo' || v.status === 'Fuera de servicio')
+-            ? { ...v, status: 'En taller' }
+-            : v
+-        ),
+-      };
++      return linkNewWorkOrder(prev, created);
+@@ -1324 +1341 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+-    if (reused) return { ok: true, data: created };
++    if (reused || created.linkedIssueIds.length + created.linkedReminderIds.length === 1) return { ok: true, data: created };
+@@ -1332,0 +1350,32 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++  const createLinkedWorkOrder: FleetContextValue['createLinkedWorkOrder'] = async payload => {
++    const draft = createWorkOrder(payload);
++    if (!draft.ok) return draft;
++    if (await pilot.sync()) {
++      const confirmed = pilot.getConfirmedState();
++      const order = confirmed && openOrderForSource(confirmed, payload);
++      if (order) {
++        pushToast({ title: `OT ${order.code} confirmada en taller`, tone: 'success' });
++        return { ok: true, data: order };
++      }
++    }
++    const error = 'La OT sigue pendiente de confirmación. Revisa el estado de sincronización.';
++    pushToast({ title: error, tone: 'warning' });
++    return { ok: false, error };
++  };
++
 +  const workshopCommand: FleetContextValue['workshopCommand'] = (orderId, command) => {
 +    if (!can('workorder:manage')) return deny('gestionar planificación y seguimiento de taller');
 +    let result: ActionResult = { ok: false };
@@ -650,7 +709,7 @@ index f52bf75..83dc2fe 100644
 +    return result;
 +  };
 +
-@@ -1447,8 +1498,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1447,8 +1496,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    const { next, result } = applyReturnPartFromWorkOrder(
 -      state,
 -      woId,
@@ -665,9 +724,9 @@ index f52bf75..83dc2fe 100644
 +      result = change.result;
 +      return change.next;
 +    }));
-@@ -1459 +1507,0 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1459 +1505,0 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    setState(next);
-@@ -1590,0 +1639,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1590,0 +1637,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +  const cycleCount = (action:CountAction): ActionResult => {
 +    if (!can('parts:manage') || !authUser?.uid) return deny('realizar conteos cíclicos');
 +    let result:ActionResult = {ok:false};
@@ -680,16 +739,16 @@ index f52bf75..83dc2fe 100644
 +    return result;
 +  };
 +
-@@ -1707,2 +1767,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1707,2 +1765,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -  const confirmDailyValuation: FleetContextValue['confirmDailyValuation'] = (day, signature) => {
 -    if (!can('operations:approve_shift')) return deny('confirmar la valorización diaria');
 +  const updateValuation = (apply: (prev: FleetState, at: string) => FleetState): ActionResult => {
 +    if (!can('operations:approve_shift')) return deny('autorizar la valorización diaria');
 +    const at = new Date().toISOString();
-@@ -1712 +1773 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1712 +1771 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -        const next = confirmTmfDay(prev, day, signature, new Date().toISOString());
 +        const next = apply(prev, at);
-@@ -1722,0 +1784,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -1722,0 +1782,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +  const confirmDailyValuation: FleetContextValue['confirmDailyValuation'] = (day, signature) =>
 +    updateValuation((prev, at) => confirmTmfDay(prev, day, signature, at));
 +
@@ -699,23 +758,23 @@ index f52bf75..83dc2fe 100644
 +  const authorizeValuationException: FleetContextValue['authorizeValuationException'] = (day, rosterId, slot, reason, evidence, document) =>
 +    updateValuation((prev, at) => saveTmfException(prev, day, rosterId, slot, reason, evidence, document, at));
 +
-@@ -2247,0 +2318 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2247,0 +2316 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +      requestedById: authUser?.uid,
-@@ -2360 +2431 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2360 +2429 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    if (existing.quotedAt && (JSON.stringify(quoteTerms(existing)) !== JSON.stringify(quoteTerms(updatedDraft))
 +    if (existing.quotedAt && (!sameQuoteTerms(quoteTerms(existing),quoteTerms(updatedDraft))
-@@ -2414,0 +2486,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2414,0 +2484,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +    const actor = {id: authUser?.uid ?? '', name: state.settings.activeUserName};
 +    const blocked = approvalProblem(target, actor);
 +    if (blocked) { pushToast({title: blocked, tone:'warning'}); return {ok:false, error:blocked}; }
-@@ -2429 +2503 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2429 +2501 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -      if (!current || !['Requisición', 'Cotizada', 'Devuelta para ajuste'].includes(current.status)) {
 +      if (!current || approvalProblem(current, actor)) {
-@@ -2440,0 +2515 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2440,0 +2513 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +        approvedById: actor.id,
-@@ -2467,0 +2543 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2467,0 +2541 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +    if (!target.approvedAt || !authUser?.uid || target.approvedById !== authUser.uid) return {ok:false,error:'Solo la cuenta que aprobó la OC puede completar su firma.'};
-@@ -2637,41 +2713,15 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2637,41 +2711,15 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -  const recordPoInvoice: FleetContextValue['recordPoInvoice'] = (
 -    poId,
 -    invoiceNumber,
@@ -772,12 +831,12 @@ index f52bf75..83dc2fe 100644
 +        return {...prev, purchaseOrders:prev.purchaseOrders.map(item => item.id === poId ? updated : item),
 +          auditLogs:[event,...(prev.auditLogs ?? [])].slice(0,200)};
 +      } catch (error) { result = {ok:false,error:(error as Error).message}; return prev; }
-@@ -2679,2 +2729,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2679,2 +2727,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    pushToast({ title: `Factura ${invoiceNumber} conciliada`, detail: 'Vinculada a la OC y lista para pago.', tone: 'success' });
 -    return { ok: true };
 +    if (!result.ok) pushToast({title:result.error || 'Revisa la operación.',tone:'error'});
 +    return result;
-@@ -2683,22 +2733,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2683,22 +2731,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -  const payPurchaseOrder: FleetContextValue['payPurchaseOrder'] = (poId, paymentRef, options) => {
 -    if (!can('purchasing:pay')) return deny('registrar pagos de Tesorería (TP-PER-021/022)');
 -    setState((prev) => ({
@@ -812,23 +871,23 @@ index f52bf75..83dc2fe 100644
 +    if (!can('purchasing:pay') || !authUser?.uid) return deny('registrar pagos de Tesorería');
 +    return savePurchaseTransition(poId,'po:pay',po => payMatchedPurchase(po,reference,options?.amount ?? NaN,
 +      po.issuer?.currency ?? state.settings.currency,{id:authUser.uid,name:state.settings.activeUserName},new Date().toISOString()));
-@@ -2738 +2778 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2738 +2776 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -      return { ok: false, error: 'Selecciona un respaldo del proyecto TMF Panamá.' };
 +      return { ok: false, error: 'Selecciona un respaldo del proyecto activo.' };
-@@ -2832 +2872,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2832 +2870,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -          hseCode: findCol(/(sticker|hse|habilitacion|calcomania)/),
 +          nextPm: findCol(/^pm proximo$/),
 +          hseCode: findCol(/^(sticker|hse|habilitacion|calcomania)/),
-@@ -2836 +2877 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2836 +2875 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -          cost: findCol(/(costo|valor|precio|adquisicion|cost)/),
 +          ...vehicleMoneyColumns(firstRowNorm),
-@@ -2848,0 +2890 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2848,0 +2888 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +          nextPm: -1,
-@@ -2853 +2895,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2853 +2893,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -          cost: -1,
 +          purchaseCost: -1,
 +          estimatedResaleValue: -1,
-@@ -2915 +2958,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2915 +2956,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -      const costVal = parseNumericCell(getCell(cols, colIdx.cost));
 +      const financials = vehicleMoneyInput({
 +        purchaseCost: getCell(cols, colIdx.purchaseCost),
@@ -842,7 +901,7 @@ index f52bf75..83dc2fe 100644
 +        errors.push({ row: rowNum, reason: `${financials.error} Unidad ${rawCode}.` });
 +        return;
 +      }
-@@ -2918,0 +2973,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2918,0 +2971,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +      const suppliedPm = getCell(cols, colIdx.nextPm);
 +      const pmMatch = /^(.*?)\s*\(([0-9]+(?:\.[0-9]+)?)h\)$/i.exec(suppliedPm);
 +      const nextLevel = PM_LEVELS.find(level => level === pmMatch?.[1].trim());
@@ -852,31 +911,31 @@ index f52bf75..83dc2fe 100644
 +        return;
 +      }
 +      const nextPm = nextLevel && pmMatch ? {nextPmLevel: nextLevel, nextPmHours: Number(pmMatch[2]), pmBaselineMissing: false} : undefined;
-@@ -2943 +3006 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2943 +3004 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -      const mappedType: Vehicle['type'] = /excav|retro/i.test(typeHint)
 +      const mappedType: Vehicle['type'] = VEHICLE_TYPES.find(type => normalizeHeader(type) === normalizeHeader(rawType)) ?? (/excav|retro/i.test(typeHint)
-@@ -2959 +3022 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2959 +3020 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -        : 'Volquete 6x4';
 +        : 'Volquete 6x4');
-@@ -2961 +3024 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2961 +3022 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -      const mappedGroup: FleetGroup = /volquete|acarreo|camion/i.test(`${rawGroup} ${mappedType}`)
 +      const mappedGroup: FleetGroup = GROUPS.find(group => normalizeHeader(group) === normalizeHeader(rawGroup)) ?? (/volquete|acarreo|camion/i.test(`${rawGroup} ${mappedType}`)
-@@ -2967 +3030 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2967 +3028 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -        : 'TMF Panamá · Movimiento de Tierras';
 +        : 'TMF Panamá · Movimiento de Tierras');
-@@ -2971,0 +3035 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2971,0 +3033 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +      const registration = vehicleRegistration({ licensePlate: rawPlate, vin: rawVin }, nextVehicles[existingIdx]);
-@@ -2974,0 +3039,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2974,0 +3037,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +        if ((rawHorometer && !cur.meterMissing?.horometerHrs && horometerVal < cur.horometerHrs) ||
 +            (rawOdometer && !cur.meterMissing?.odometerKm && odometerVal < cur.odometerKm)) {
 +          skipped += 1;
 +          errors.push({ row: rowNum, reason: 'Lectura inferior a la registrada; revisar la corrección del medidor.' });
 +          return;
 +        }
-@@ -2980 +3050 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2980 +3048 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -          licensePlate: rawPlate || cur.licensePlate,
 +          ...registration,
-@@ -2982,3 +3052,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -2982,3 +3050,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -          horometerHrs: horometerVal > 0 ? horometerVal : cur.horometerHrs,
 -          odometerKm: odometerVal > 0 ? odometerVal : cur.odometerKm,
 -          purchaseCost: costVal > 0 ? costVal : cur.purchaseCost,
@@ -887,11 +946,11 @@ index f52bf75..83dc2fe 100644
 +          meterMissing: {...cur.meterMissing, ...(rawHorometer && {horometerHrs:false}), ...(rawOdometer && {odometerKm:false})},
 +          ...nextPm,
 +          ...financials.values,
-@@ -3002,2 +3076 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -3002,2 +3074 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -          vin: rawVin || `IMP-${code}-GTP`,
 -          licensePlate: rawPlate || `PA-${Math.floor(10000 + Math.random() * 89999)}`,
 +          ...registration,
-@@ -3015,2 +3088,5 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -3015,2 +3086,5 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -          nextPmHours: Math.ceil((horometerVal + 1) / 250) * 250,
 -          hseStickerCode: rawHseCode || `HSE-${code}`,
 +          nextPmHours: 0,
@@ -899,16 +958,16 @@ index f52bf75..83dc2fe 100644
 +          ...nextPm,
 +          meterMissing: {horometerHrs: !rawHorometer, odometerKm: !rawOdometer},
 +          hseStickerCode: rawHseCode,
-@@ -3019,3 +3095,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -3019,3 +3093,3 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -            : addMonthsIso(todayIso(state.settings.timezone), 3),
 -          purchaseCost: costVal > 0 ? costVal : 120000,
 -          purchaseDate: todayIso(state.settings.timezone),
 +            : '',
 +          ...financials.values,
 +          purchaseDate: '',
-@@ -3412 +3487,0 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -3412 +3485,0 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    if (payload.amount <= 0) return { ok: false, error: 'El monto del gasto debe ser mayor a 0.' };
-@@ -3414 +3489,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -3414 +3487,6 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    setState((prev) => ({ ...prev, expenses: [created, ...prev.expenses] }));
 +    let error: string | undefined;
 +    flushSync(() => setState(prev => {
@@ -916,7 +975,7 @@ index f52bf75..83dc2fe 100644
 +      return error ? prev : { ...prev, expenses: [created, ...prev.expenses] };
 +    }));
 +    if (error) return { ok: false, error };
-@@ -3524,31 +3604,10 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -3524,31 +3602,10 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    const prog = state.servicePrograms.find((p) => p.id === programId);
 -    const veh = state.vehicles.find((v) => v.id === vehicleId);
 -    if (!prog || !veh) return { ok: false, error: 'Programa o equipo inválido.' };
@@ -958,7 +1017,7 @@ index f52bf75..83dc2fe 100644
 +        created = result.created;
 +        return result.state;
 +      } catch (cause) { error = (cause as Error).message; return prev; }
-@@ -3556,6 +3615,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -3556,6 +3613,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -    pushToast({
 -      title: `Programa aplicado a ${veh.code}`,
 -      detail: `${newReminders.length} recordatorio(s) PM creados automáticamente.`,
@@ -972,16 +1031,18 @@ index f52bf75..83dc2fe 100644
 +    pushToast({title: created ? 'Programa aplicado' : 'Programa ya aplicado',
 +      detail: created + ' recordatorios nuevos.', tone:'success'});
 +    return {ok:true, data:{created}};
-@@ -4040,0 +4101 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -4040,0 +4099 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +      base.settings.fuelEnabled = true;
-@@ -4323 +4384 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -4323 +4382 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 -  if (pilot.access === 'denied' && authUser) return <ShiftDesk key={authUser.uid} signOut={signOutCloud}/>;
 +  if (!readOnlyPreview && pilot.access === 'denied' && authUser) return <ShiftDesk key={authUser.uid} signOut={signOutCloud}/>;
-@@ -4377,0 +4439 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -4376,0 +4436 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
++        createLinkedWorkOrder,
+@@ -4377,0 +4438 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +        workshopCommand,
-@@ -4385,0 +4448 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -4385,0 +4447 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +        cycleCount,
-@@ -4390,0 +4454,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
+@@ -4390,0 +4453,2 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 +        saveValuationRoster,
 +        authorizeValuationException,
 diff --git a/src/store/inspections.ts b/src/store/inspections.ts
@@ -1695,11 +1756,14 @@ index 8525aef..047b051 100644
 -      {draftStatus && !runOpen && <p role="status" className="rounded border p-2 text-sm">{draftStatus === 'Pendiente de sincronizar' && cloudSyncStatus === 'synced' ? 'Confirmado en el servidor' : draftStatus}</p>}
 +      {draftStatus && !runOpen && <p role="status" className="rounded border p-2 text-sm">{draftStatus}</p>}
 diff --git a/src/views/IssuesView.tsx b/src/views/IssuesView.tsx
-index eb85598..657746b 100644
+index eb85598..7d885aa 100644
 --- a/src/views/IssuesView.tsx
 +++ b/src/views/IssuesView.tsx
 @@ -0,0 +1 @@
 +import { waitingIssueIds } from '../utils/inspectionIssues';
+@@ -88 +89 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+-    createWorkOrder,
++    createLinkedWorkOrder,
 @@ -170,3 +171 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
 -  const waitingOrders = state.workOrders.filter(order => order.status === 'Esperando repuestos');
 -  const waitingIds = new Set(waitingOrders.flatMap(order => order.linkedIssueIds ?? []));
@@ -1708,6 +1772,12 @@ index eb85598..657746b 100644
 @@ -176 +175 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
 -    if (value === 'repuesto') return (waitingIds.has(issue.id) || (issue.workOrderId && waitingOrderIds.has(issue.workOrderId))) && (issue.status === 'Abierta' || issue.status === 'En atención');
 +    if (value === 'repuesto') return waitingIds.has(issue.id);
+@@ -204 +203 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+-  const handleConvertToWorkOrder = (issue: Issue) => {
++  const handleConvertToWorkOrder = async (issue: Issue) => {
+@@ -206 +205 @@ export const IssuesView: React.FC<IssuesViewProps> = ({
+-    const res = createWorkOrder({
++    const res = await createLinkedWorkOrder({
 diff --git a/src/views/JobsView.tsx b/src/views/JobsView.tsx
 index d994c3a..34b2797 100644
 --- a/src/views/JobsView.tsx
@@ -1812,7 +1882,7 @@ index 09f38c2..507e809 100644
 @@ -2319,0 +2333 @@ export const PurchasingView: React.FC<PurchasingViewProps> = ({ onNavigate }) =>
 +              { key:'review',title:'Facturas en revisión',badgeClass:'bg-amber-100 text-amber-900',orders:orderBuckets.review.orders },
 diff --git a/src/views/RemindersView.tsx b/src/views/RemindersView.tsx
-index d00a459..33c98f4 100644
+index d00a459..e6f4131 100644
 --- a/src/views/RemindersView.tsx
 +++ b/src/views/RemindersView.tsx
 @@ -0,0 +1 @@
@@ -1824,6 +1894,9 @@ index d00a459..33c98f4 100644
 +  pmIntervalLabel,
 @@ -46 +49,0 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
 -    snoozeServiceReminder,
+@@ -51 +54 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-    createWorkOrder,
++    createLinkedWorkOrder,
 @@ -72,0 +76 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
 +  const [deferId, setDeferId] = useState('');
 @@ -86,14 +89,0 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
@@ -1841,6 +1914,12 @@ index d00a459..33c98f4 100644
 -    lastCompletedHrs: state.vehicles[0]?.horometerHrs || 0,
 -  });
 -
+@@ -110 +100 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-  const handleScheduleWorkOrder = (rem: ServiceReminder) => {
++  const handleScheduleWorkOrder = async (rem: ServiceReminder) => {
+@@ -112 +102 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
+-    const res = createWorkOrder({
++    const res = await createLinkedWorkOrder({
 @@ -120,5 +110 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ initialSubTab, onN
 -      description: `Generada desde programa PM (${
 -        rem.nextDueHrs
@@ -2023,7 +2102,7 @@ index fb95326..bae7c6e 100644
 -      {operational ? <OperationalReports initial={{kind:'pm',from,to,group:group || 'Todos',asset:''}}/> : <>
 +      {reportTab === 'Apoyo a decisiones' ? <DecisionSupport key={state.settings.activeProjectId}/> : reportTab === 'Conservar o reemplazar' ? <ReplacementAnalysis vehicles={tcoRows.map(row=>row.veh)} currency={state.settings.currency} project={state.settings.projectCode}/> : operational ? <OperationalReports initial={{kind:'pm',from,to,group:group || 'Todos',asset:''}}/> : <>
 diff --git a/src/views/VehicleDetailView.tsx b/src/views/VehicleDetailView.tsx
-index e2e384b..19f2106 100644
+index e2e384b..17403ae 100644
 --- a/src/views/VehicleDetailView.tsx
 +++ b/src/views/VehicleDetailView.tsx
 @@ -0,0 +1 @@
@@ -2033,8 +2112,10 @@ index e2e384b..19f2106 100644
 @@ -93,0 +96,2 @@ import {
 +  pmDueLabel,
 +  pmIntervalLabel,
-@@ -163 +166,0 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+@@ -162,2 +166 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-    createWorkOrder,
 -    snoozeServiceReminder,
++    createLinkedWorkOrder,
 @@ -250,0 +254 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
 +  const [deferId, setDeferId] = useState('');
 @@ -1158 +1162,6 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
@@ -2048,6 +2129,12 @@ index e2e384b..19f2106 100644
 @@ -1442 +1451 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
 -                                  {formatDate(rem.nextDueDate)}
 +                                  {computed.status === 'Falta último PM' ? '—' : pmDueLabel(rem, state.settings.distanceUnit)}
+@@ -1464 +1473 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                                    onClick={() => {
++                                    onClick={async () => {
+@@ -1466 +1475 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+-                                      const res = createWorkOrder({
++                                      const res = await createLinkedWorkOrder({
 @@ -1516 +1525 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
 -                                      snoozeServiceReminder(rem.id, 14);
 +                                      setDeferId(rem.id);

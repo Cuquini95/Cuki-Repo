@@ -1,0 +1,158 @@
+{
+  "environment": "Vektor Flota en Chromium. PostgreSQL 17.6 aislado, dos cuentas sintéticas con membresía y transporte REST de ensayo. Ningún operador de campo participó.",
+  "sourceManifestSha256": "ce1340ed4cfce861d7d88b3a4890f4735bd0af088e2d6a86d4c960c70cae8bd1",
+  "baseline": {
+    "release": "a2c4f20645ed95f46a9098b0aac5dfb3141ef773",
+    "observation": "Al convertir la misma falla desde dos sesiones, la segunda abría un ID de OT distinto al persistido."
+  },
+  "result": "9/9",
+  "runs": [
+    {
+      "case": "031",
+      "run": "QA-031-issue-1",
+      "elapsed": 2.912,
+      "utc": "2026-11-29T00:35:47.862554+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "issue",
+        "workOrder": "wo-mx13yl4w-xns2",
+        "folio": "OT-2026-1001",
+        "bothSessionsOpenedSameOrder": true,
+        "accounts": 2,
+        "savedWrites": 1,
+        "vehicleStatus": "En taller",
+        "historyEntries": 1,
+        "author": "Jefatura QA"
+      }
+    },
+    {
+      "case": "015",
+      "run": "QA-015-reminder-1",
+      "elapsed": 2.24,
+      "utc": "2026-11-29T00:35:50.177525+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "reminder",
+        "workOrder": "wo-mx13ynkv-sncg",
+        "folio": "OT-2026-1001",
+        "bothSessionsOpenedSameOrder": true,
+        "accounts": 2,
+        "savedWrites": 1
+      }
+    },
+    {
+      "case": "031",
+      "run": "QA-031-lost-ack-1",
+      "elapsed": 2.533,
+      "utc": "2026-11-29T00:35:52.807831+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "lost-ack",
+        "workOrder": "wo-mx13youm-jt8b",
+        "folio": "OT-2026-1001",
+        "requests": 2,
+        "savedWrites": 1,
+        "historyEntries": 1,
+        "author": "Jefatura QA"
+      }
+    },
+    {
+      "case": "031",
+      "run": "QA-031-issue-2",
+      "elapsed": 3.507,
+      "utc": "2026-11-29T00:35:56.348230+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "issue",
+        "workOrder": "wo-mx13yr0v-ae58",
+        "folio": "OT-2026-1001",
+        "bothSessionsOpenedSameOrder": true,
+        "accounts": 2,
+        "savedWrites": 1,
+        "vehicleStatus": "En taller",
+        "historyEntries": 1,
+        "author": "Jefatura QA"
+      }
+    },
+    {
+      "case": "015",
+      "run": "QA-015-reminder-2",
+      "elapsed": 3.989,
+      "utc": "2026-11-29T00:36:00.373557+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "reminder",
+        "workOrder": "wo-mx13yuva-28su",
+        "folio": "OT-2026-1001",
+        "bothSessionsOpenedSameOrder": true,
+        "accounts": 2,
+        "savedWrites": 1
+      }
+    },
+    {
+      "case": "031",
+      "run": "QA-031-lost-ack-2",
+      "elapsed": 1.984,
+      "utc": "2026-11-29T00:36:02.398054+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "lost-ack",
+        "workOrder": "wo-mx13ywoz-32f3",
+        "folio": "OT-2026-1001",
+        "requests": 2,
+        "savedWrites": 1,
+        "historyEntries": 1,
+        "author": "Jefatura QA"
+      }
+    },
+    {
+      "case": "031",
+      "run": "QA-031-issue-3",
+      "elapsed": 3.209,
+      "utc": "2026-11-29T00:36:05.639507+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "issue",
+        "workOrder": "wo-mx13yyf2-43i5",
+        "folio": "OT-2026-1001",
+        "bothSessionsOpenedSameOrder": true,
+        "accounts": 2,
+        "savedWrites": 1,
+        "vehicleStatus": "En taller",
+        "historyEntries": 1,
+        "author": "Jefatura QA"
+      }
+    },
+    {
+      "case": "015",
+      "run": "QA-015-reminder-3",
+      "elapsed": 2.614,
+      "utc": "2026-11-29T00:36:08.317839+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "reminder",
+        "workOrder": "wo-mx13z1ha-guhy",
+        "folio": "OT-2026-1001",
+        "bothSessionsOpenedSameOrder": true,
+        "accounts": 2,
+        "savedWrites": 1
+      }
+    },
+    {
+      "case": "031",
+      "run": "QA-031-lost-ack-3",
+      "elapsed": 3.729,
+      "utc": "2026-11-29T00:36:12.086943+00:00",
+      "revision": 1,
+      "observed": {
+        "scenario": "lost-ack",
+        "workOrder": "wo-mx13z2xz-xi4m",
+        "folio": "OT-2026-1001",
+        "requests": 2,
+        "savedWrites": 1,
+        "historyEntries": 1,
+        "author": "Jefatura QA"
+      }
+    }
+  ]
+}
