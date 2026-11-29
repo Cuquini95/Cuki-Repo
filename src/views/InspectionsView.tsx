@@ -245,7 +245,7 @@ export const InspectionsView: React.FC<InspectionsViewProps> = ({ onNavigate }) 
                               selectedVehicleTab: 'inspecciones',
                             })
                           }
-                          className="font-medium text-blue-700 hover:underline"
+                          className="text-left font-medium text-blue-700 hover:underline"
                         >
                           {veh ? `${veh.code} · ${veh.name}` : insp.vehicleId}
                         </button>

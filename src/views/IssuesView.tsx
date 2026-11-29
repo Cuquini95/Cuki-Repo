@@ -199,14 +199,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onNavigate, initialQuery
           </div>
         ) : (
           <TableViewport label="Fallas registradas">
-            <table className="vektor-data-table" style={{ minWidth: 825 }} aria-label="Fallas registradas">
+            <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 920 }} aria-label="Fallas registradas">
               <colgroup>
                 <col />
                 <col style={{ width: 155 }} />
                 <col style={{ width: 85 }} />
-                <col style={{ width: 100 }} />
+                <col style={{ width: 110 }} />
                 <col style={{ width: 125 }} />
-                <col style={{ width: 115 }} />
+                <col style={{ width: 200 }} />
               </colgroup>
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-500">
@@ -224,7 +224,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onNavigate, initialQuery
                   const linkedWo = state.workOrders.find((w) => w.id === iss.workOrderId);
                   return (
                     <tr key={iss.id} className="hover:bg-slate-50/70">
-                      <td className="max-w-md px-4 py-3">
+                      <td data-label="Falla" data-card-wide className="max-w-md px-4 py-3">
                         <div className="font-semibold text-slate-900">
                           <span className="font-mono text-slate-500">{iss.code}</span> · {iss.title}
                         </div>
@@ -233,7 +233,7 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onNavigate, initialQuery
                           {iss.resolutionNote ? ` · Nota cierre: ${iss.resolutionNote}` : ''}
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td data-label="Equipo" className="px-4 py-3 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() =>
@@ -243,15 +243,15 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onNavigate, initialQuery
                               selectedVehicleTab: 'incidencias',
                             })
                           }
-                          className="font-medium text-blue-700 hover:underline"
+                          className="text-left font-medium text-blue-700 hover:underline"
                         >
                           {veh ? `${veh.code} · ${veh.make}` : iss.vehicleId}
                         </button>
                       </td>
-                      <td className={`px-4 py-3 whitespace-nowrap ${issuePriorityTextClass(iss.priority)}`}>
+                      <td data-label="Prioridad" className={`px-4 py-3 whitespace-nowrap ${issuePriorityTextClass(iss.priority)}`}>
                         {iss.priority}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td data-label="Estado" className="px-4 py-3 whitespace-nowrap">
                         <div className={`vektor-status ${issueStatusTextClass(iss.status)}`}>{iss.status}</div>
                         {linkedWo && (
                           <button
@@ -265,14 +265,14 @@ export const IssuesView: React.FC<IssuesViewProps> = ({ onNavigate, initialQuery
                           </button>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                      <td data-label="Origen" className="px-4 py-3 text-slate-600 whitespace-nowrap">
                         <div>{iss.source}</div>
                         <div className="font-mono text-[11px] text-slate-400">
                           {formatDate(iss.reportedAt)}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
+                      <td data-label="Acciones" data-card-wide className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                           {iss.status === 'Abierta' && (
                             <>
                               <button

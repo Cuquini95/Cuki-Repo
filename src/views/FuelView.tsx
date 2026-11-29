@@ -213,7 +213,7 @@ export const FuelView: React.FC<FuelViewProps> = ({ onNavigate }) => {
       {/* Table */}
       <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
         <TableViewport label="Cargas de combustible">
-          <table className="vektor-data-table" style={{ minWidth: 990 }} aria-label="Cargas de combustible">
+          <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 990 }} aria-label="Cargas de combustible">
             <colgroup>
               <col style={{ width: 100 }} />
               <col />
@@ -242,10 +242,10 @@ export const FuelView: React.FC<FuelViewProps> = ({ onNavigate }) => {
                 const vendor = state.vendors.find((v) => v.id === f.vendorId);
                 return (
                   <tr key={f.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono text-slate-600 whitespace-nowrap">
+                    <td data-label="Fecha" className="px-4 py-3 font-mono text-slate-600 whitespace-nowrap">
                       {formatDate(f.date)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td data-label="Equipo" data-card-wide className="px-4 py-3 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() =>
@@ -255,19 +255,19 @@ export const FuelView: React.FC<FuelViewProps> = ({ onNavigate }) => {
                             selectedVehicleTab: 'combustible',
                           })
                         }
-                        className="font-medium text-blue-700 hover:underline"
+                        className="text-left font-medium text-blue-700 hover:underline"
                       >
                         {veh ? `${veh.code} · ${veh.make}` : f.vehicleId}
                       </button>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Proveedor y combustible" data-card-wide className="px-4 py-3">
                       <div className="text-slate-800">{vendor?.name || 'Despacho en frente'}</div>
                       <div className="text-[11px] text-slate-500">
                         {f.fuelType}
                         {f.partialFill ? ' · Carga parcial' : ''}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
+                    <td data-label="Horómetro y odómetro" className="px-4 py-3 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
                       <div>
                         {f.horometerHrs && f.horometerHrs > 0
                           ? formatHours(f.horometerHrs)
@@ -279,18 +279,18 @@ export const FuelView: React.FC<FuelViewProps> = ({ onNavigate }) => {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                    <td data-label="Volumen" className="px-4 py-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
                       {formatVolume(f.liters, state.settings.volumeUnit)}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
+                    <td data-label="Rendimiento" className="px-4 py-3 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
                       {f.galPerHour
                         ? `${f.galPerHour.toFixed(1)} gal/h`
                         : formatEfficiency(f.kmPerLiter, state.settings)}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                    <td data-label="Costo por km" className="px-4 py-3 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">
                       {f.costPerKm ? formatCurrency(f.costPerKm, state.settings.currency) : '—'}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-medium tabular-nums text-slate-900 whitespace-nowrap">
+                    <td data-label="Total" className="px-4 py-3 text-right font-mono font-medium tabular-nums text-slate-900 whitespace-nowrap">
                       {formatCurrency(f.totalCost, state.settings.currency)}
                     </td>
                   </tr>

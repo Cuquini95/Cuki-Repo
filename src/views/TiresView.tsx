@@ -242,6 +242,7 @@ export const TiresView: React.FC<TiresViewProps> = ({ onNavigate, initialQuery }
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
+            aria-label="Buscar llanta por serial, marca o unidad"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar serial, marca, unidad..."
@@ -253,16 +254,16 @@ export const TiresView: React.FC<TiresViewProps> = ({ onNavigate, initialQuery }
       {/* Data Grid */}
       <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
         <TableViewport label="Llantas registradas">
-          <table className="vektor-data-table" style={{ minWidth: 820 }} aria-label="Llantas registradas">
+          <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 940 }} aria-label="Llantas registradas">
             <colgroup>
-              <col style={{ width: 140 }} />
+              <col style={{ width: 145 }} />
               <col />
               <col style={{ width: 95 }} />
               <col style={{ width: 100 }} />
               <col style={{ width: 110 }} />
-              <col style={{ width: 95 }} />
-              <col style={{ width: 115 }} />
-            </colgroup>
+                <col style={{ width: 105 }} />
+                <col style={{ width: 215 }} />
+              </colgroup>
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-500">
                 <th scope="col" className="px-4 py-2.5 font-medium">Serie y marca</th>
@@ -282,13 +283,13 @@ export const TiresView: React.FC<TiresViewProps> = ({ onNavigate, initialQuery }
                   tire.status === 'Montada' && tire.pressurePsi < tire.targetPsi * 0.9;
                 return (
                   <tr key={tire.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3">
+                    <td data-label="Serie y marca" className="px-4 py-3">
                       <div className="font-mono font-semibold text-slate-900">{tire.serial}</div>
                       <div className="text-[11px] text-slate-500">
                         {tire.brand} · {tire.size}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Equipo y posición" data-card-wide className="px-4 py-3">
                       {veh ? (
                         <button
                           type="button"
@@ -299,7 +300,7 @@ export const TiresView: React.FC<TiresViewProps> = ({ onNavigate, initialQuery }
                               selectedVehicleTab: 'resumen',
                             })
                           }
-                          className="font-semibold text-slate-900 hover:text-blue-700"
+                          className="text-left font-semibold text-blue-700 hover:underline"
                         >
                           {veh.code} · {veh.make} {veh.model}
                         </button>
@@ -308,32 +309,32 @@ export const TiresView: React.FC<TiresViewProps> = ({ onNavigate, initialQuery }
                       )}
                       <div className="text-[11px] text-slate-500">{tire.axlePosition}</div>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    <td data-label="Banda (mm)" className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
                       <div className={isWorn ? 'font-semibold text-red-700' : 'font-medium text-slate-900'}>
                         {tire.treadDepthMm.toFixed(1)} mm
                       </div>
                       <div className="text-[11px] text-slate-400">Mín. {tire.minTreadMm} mm</div>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    <td data-label="Presión (PSI)" className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
                       <div className={lowPressure ? 'font-semibold text-amber-700' : 'text-slate-800'}>
                         {tire.pressurePsi} PSI
                       </div>
                       <div className="text-[11px] text-slate-400">Obj. {tire.targetPsi} PSI</div>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    <td data-label="Horas y costo" className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
                       <div className="text-slate-800">{formatHours(tire.hoursUsed)}</div>
                       <div className="text-[11px] text-slate-500">
                         {formatCurrency(tire.unitCost, state.settings.currency)}
                       </div>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td data-label="Estado" className="px-4 py-3 whitespace-nowrap">
                       <div className={`vektor-status ${tireStatusTextClass(tire.status)}`}>{tire.status}</div>
                       <div className="font-mono text-[11px] text-slate-400">
                         Insp. {formatDate(tire.lastInspectedAt)}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
+                    <td data-label="Acciones" data-card-wide className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <button
                           type="button"
                           disabled={!can('tires:manage')}

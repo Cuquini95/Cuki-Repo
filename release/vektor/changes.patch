@@ -46,6 +46,111 @@ index ebe22a2..b46c498 100644
 @@ -17,0 +25,2 @@ window.addEventListener('online',reconnect);
 + const activeProject=await read('inspection-project/'+session.user.id)||'tmf-panama';
 + const prefix='inspection/'+activeProject+'/'+session.user.id+'/';
+diff --git a/src/App.tsx b/src/App.tsx
+index 0190486..8985007 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -92 +92 @@ const SECTION_TITLES: Record<RouteState['section'], string> = {
+-  operations: 'Turnos y paradas',
++  operations: 'Producción y despacho',
+@@ -96 +96 @@ const SECTION_TITLES: Record<RouteState['section'], string> = {
+-  reminders: 'Recordatorios PM y HSE',
++  reminders: 'PM y renovaciones',
+@@ -103 +103 @@ const SECTION_TITLES: Record<RouteState['section'], string> = {
+-  reports: 'Reportes TCO',
++  reports: 'Costos y reportes',
+diff --git a/src/components/CountFilters.tsx b/src/components/CountFilters.tsx
+index 4f2e7aa..213b2d1 100644
+--- a/src/components/CountFilters.tsx
++++ b/src/components/CountFilters.tsx
+@@ -21 +21 @@ export function CountFilters<T extends string>({ options, value, onChange, label
+-    <div role="group" aria-label={label} className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
++    <div role="group" aria-label={label} className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-1">
+@@ -24 +24 @@ export function CountFilters<T extends string>({ options, value, onChange, label
+-          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 aria-pressed:border-brand-300 aria-pressed:bg-brand-200 aria-pressed:text-brand-700">
++          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 aria-pressed:border-brand-300 aria-pressed:bg-brand-200 aria-pressed:text-brand-700">
+diff --git a/src/components/Layout.tsx b/src/components/Layout.tsx
+index 261a8be..b3eb599 100644
+--- a/src/components/Layout.tsx
++++ b/src/components/Layout.tsx
+@@ -295 +295 @@ export const Layout: React.FC<LayoutProps> = ({
+-      label: 'Recordatorios',
++      label: 'PM y renovaciones',
+@@ -349,2 +349,2 @@ export const Layout: React.FC<LayoutProps> = ({
+-    { id: 'operations', label: 'Operación', icon: Clock },
+-    { id: 'reports', label: 'Reportes', icon: BarChart3 },
++    { id: 'operations', label: 'Producción y despacho', icon: Clock },
++    { id: 'reports', label: 'Costos y reportes', icon: BarChart3 },
+diff --git a/src/components/ListTable.tsx b/src/components/ListTable.tsx
+index abba03a..0b860d1 100644
+--- a/src/components/ListTable.tsx
++++ b/src/components/ListTable.tsx
+@@ -20 +20 @@ export function ListTable({ phone, tablet, children, label, className = '' }: {
+-    <div className="list-table-scroll">
++    <div role="region" aria-label={label || 'Tabla de registros'} tabIndex={0} className="list-table-scroll">
+diff --git a/src/components/Modal.tsx b/src/components/Modal.tsx
+index 84468a6..8d2d24f 100644
+--- a/src/components/Modal.tsx
++++ b/src/components/Modal.tsx
+@@ -23 +23 @@ export const Modal: React.FC<ModalProps> = ({
+-  const dialogRef = useRef<HTMLDivElement>(null);
++  const dialogRef = useRef<HTMLDialogElement>(null);
+@@ -28 +28 @@ export const Modal: React.FC<ModalProps> = ({
+-    if (!dialog.contains(trigger)) dialog.focus({ preventScroll: true });
++    dialog.showModal();
+@@ -30,3 +30,2 @@ export const Modal: React.FC<ModalProps> = ({
+-      if (trigger instanceof HTMLElement && trigger.isConnected && !dialog.contains(trigger)) {
+-        trigger.focus({ preventScroll: true });
+-      }
++      dialog.close();
++      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+@@ -39 +38 @@ export const Modal: React.FC<ModalProps> = ({
+-    <div
++    <dialog
+@@ -41,4 +40 @@ export const Modal: React.FC<ModalProps> = ({
+-      tabIndex={-1}
+-      className="fleet-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-2 sm:p-4"
+-      role="dialog"
+-      aria-modal="true"
++      className={`fleet-modal ${maxWidthClass}`}
+@@ -46,24 +42,2 @@ export const Modal: React.FC<ModalProps> = ({
+-      onKeyDown={(event) => {
+-        const dialog = event.currentTarget;
+-        if (event.defaultPrevented || (event.target as Element).closest('[role="dialog"]') !== dialog) return;
+-        if (event.key === 'Escape') {
+-          event.preventDefault();
+-          event.stopPropagation();
+-          onClose();
+-          return;
+-        }
+-        if (event.key !== 'Tab') return;
+-        const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+-          'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]'
+-        )).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0);
+-        const first = controls[0];
+-        const last = controls[controls.length - 1];
+-        if (!first || (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) ||
+-            (!event.shiftKey && document.activeElement === last)) {
+-          event.preventDefault();
+-          (event.shiftKey ? last ?? dialog : first ?? dialog).focus();
+-        }
+-      }}
+-      onClick={(e) => {
+-        if (e.target === e.currentTarget) onClose();
+-      }}
++      onCancel={(event) => { event.preventDefault(); onClose(); }}
++      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+@@ -71,3 +45 @@ export const Modal: React.FC<ModalProps> = ({
+-      <div
+-        className={`flex min-w-0 max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] w-full flex-col rounded-lg border border-slate-200 bg-white shadow-xl ${maxWidthClass}`}
+-      >
++      <div className="flex min-w-0 max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh] w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+@@ -83 +55 @@ export const Modal: React.FC<ModalProps> = ({
+-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
++            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+@@ -97 +69 @@ export const Modal: React.FC<ModalProps> = ({
+-    </div>
++    </dialog>
 diff --git a/src/components/NewExpenseForm.tsx b/src/components/NewExpenseForm.tsx
 index 0114eaa..55e4850 100644
 --- a/src/components/NewExpenseForm.tsx
@@ -68,7 +173,7 @@ index 0114eaa..55e4850 100644
 +              </select>
 +            </label>
 diff --git a/src/components/NewVehicleForm.tsx b/src/components/NewVehicleForm.tsx
-index 32b374d..3489854 100644
+index 32b374d..32adeb2 100644
 --- a/src/components/NewVehicleForm.tsx
 +++ b/src/components/NewVehicleForm.tsx
 @@ -0,0 +1 @@
@@ -153,15 +258,132 @@ index 32b374d..3489854 100644
 -      if (serviceProgramId) {
 -        applyServiceProgramToVehicle(serviceProgramId, res.data.id);
 -      }
+@@ -293 +289 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">
++                <label htmlFor="new-vehicle-name" className="block font-medium text-slate-800">
+@@ -296 +292 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <input
++                <input id="new-vehicle-name"
+@@ -307 +303 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">
++                <label htmlFor="new-vehicle-code" className="block font-medium text-slate-800">
+@@ -310 +306 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <input
++                <input id="new-vehicle-code"
+@@ -320,2 +316,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">VIN / Número de Serie</label>
+-                <input
++                <label htmlFor="new-vehicle-vin" className="block font-medium text-slate-800">VIN / Número de Serie</label>
++                <input id="new-vehicle-vin"
 @@ -325 +321 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
 -                  placeholder="Serie o VIN (17 caracteres)"
 +                  placeholder="Serie del fabricante o VIN"
-@@ -329 +325 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+@@ -329,2 +325,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
 -              <div>
+-                <label className="block font-medium text-slate-800">
 +              {requiresPlate && <div>
++                <label htmlFor="new-vehicle-licensePlate" className="block font-medium text-slate-800">
+@@ -333 +329 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <input
++                <input id="new-vehicle-licensePlate"
 @@ -341 +337 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
 -              </div>
 +              </div>}
+@@ -343,2 +339,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Tipo de Activo *</label>
+-                <select
++                <label htmlFor="new-vehicle-type" className="block font-medium text-slate-800">Tipo de Activo *</label>
++                <select id="new-vehicle-type"
+@@ -357,2 +353,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Tipo de Combustible</label>
+-                <select
++                <label htmlFor="new-vehicle-fuelType" className="block font-medium text-slate-800">Tipo de Combustible</label>
++                <select id="new-vehicle-fuelType"
+@@ -372,2 +368,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                  <label className="block font-medium text-slate-800">Año</label>
+-                  <input
++                  <label htmlFor="new-vehicle-year" className="block font-medium text-slate-800">Año</label>
++                  <input id="new-vehicle-year"
+@@ -383,2 +379,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                  <label className="block font-medium text-slate-800">Marca</label>
+-                  <input
++                  <label htmlFor="new-vehicle-make" className="block font-medium text-slate-800">Marca</label>
++                  <input id="new-vehicle-make"
+@@ -393,2 +389,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                  <label className="block font-medium text-slate-800">Modelo</label>
+-                  <input
++                  <label htmlFor="new-vehicle-model" className="block font-medium text-slate-800">Modelo</label>
++                  <input id="new-vehicle-model"
+@@ -404,2 +400,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Frente / Grupo Operativo</label>
+-                <select
++                <label htmlFor="new-vehicle-group" className="block font-medium text-slate-800">Frente / Grupo Operativo</label>
++                <select id="new-vehicle-group"
+@@ -418,2 +414,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Estado Inicial</label>
+-                <select
++                <label htmlFor="new-vehicle-status" className="block font-medium text-slate-800">Estado Inicial</label>
++                <select id="new-vehicle-status"
+@@ -432,2 +428,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Operador Asignado</label>
+-                <select
++                <label htmlFor="new-vehicle-assignedOperatorId" className="block font-medium text-slate-800">Operador Asignado</label>
++                <select id="new-vehicle-assignedOperatorId"
+@@ -447,2 +443,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Propiedad (Ownership)</label>
+-                <select
++                <label htmlFor="new-vehicle-ownership" className="block font-medium text-slate-800">Propiedad (Ownership)</label>
++                <select id="new-vehicle-ownership"
+@@ -468,2 +464,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Horómetro Inicial (h)</label>
+-                <input
++                <label htmlFor="new-vehicle-horometerHrs" className="block font-medium text-slate-800">Horómetro Inicial (h)</label>
++                <input id="new-vehicle-horometerHrs"
+@@ -479,2 +475,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Odómetro Inicial (km)</label>
+-                <input
++                <label htmlFor="new-vehicle-odometerKm" className="block font-medium text-slate-800">Odómetro Inicial (km)</label>
++                <input id="new-vehicle-odometerKm"
+@@ -489,2 +485,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Próximo Nivel PM</label>
+-                <select
++                <label htmlFor="new-vehicle-nextPmLevel" className="block font-medium text-slate-800">Próximo Nivel PM</label>
++                <select id="new-vehicle-nextPmLevel"
+@@ -503,2 +499,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Próximo PM (horas)</label>
+-                <input
++                <label htmlFor="new-vehicle-nextPmHours" className="block font-medium text-slate-800">Próximo PM (horas)</label>
++                <input id="new-vehicle-nextPmHours"
+@@ -513,2 +509,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Ejes y llantas</label>
+-                <select
++                <label htmlFor="new-vehicle-axleConfig" className="block font-medium text-slate-800">Ejes y llantas</label>
++                <select id="new-vehicle-axleConfig"
+@@ -529,2 +525,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Programa de Servicio (opcional)</label>
+-                <select
++                <label htmlFor="new-vehicle-serviceProgramId" className="block font-medium text-slate-800">Programa de Servicio (opcional)</label>
++                <select id="new-vehicle-serviceProgramId"
+@@ -551,2 +547,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Fecha Puesta en Servicio</label>
+-                <input
++                <label htmlFor="new-vehicle-inServiceDate" className="block font-medium text-slate-800">Fecha Puesta en Servicio</label>
++                <input id="new-vehicle-inServiceDate"
+@@ -560,2 +556,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Vida Útil Estimada (meses)</label>
+-                <input
++                <label htmlFor="new-vehicle-estimatedServiceLifeMonths" className="block font-medium text-slate-800">Vida Útil Estimada (meses)</label>
++                <input id="new-vehicle-estimatedServiceLifeMonths"
+@@ -570,2 +566,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Código Sticker HSE</label>
+-                <input
++                <label htmlFor="new-vehicle-hseStickerCode" className="block font-medium text-slate-800">Código Sticker HSE</label>
++                <input id="new-vehicle-hseStickerCode"
+@@ -579,2 +575,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Vencimiento Sticker HSE</label>
+-                <input
++                <label htmlFor="new-vehicle-hseStickerExpiry" className="block font-medium text-slate-800">Vencimiento Sticker HSE</label>
++                <input id="new-vehicle-hseStickerExpiry"
 @@ -595 +591 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
 -                <label className="block font-medium text-slate-800">Costo de Adquisición ({state.settings.currency})</label>
 +                <label htmlFor="asset-purchase-cost" className="block font-medium text-slate-800">Costo de Adquisición ({state.settings.currency})</label>
@@ -188,6 +410,41 @@ index 32b374d..3489854 100644
 @@ -610 +610 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
 -                  onChange={(e) => setDraft({ ...draft, estimatedResaleValue: Number(e.target.value) })}
 +                  onChange={(e) => setDraft({ ...draft, estimatedResaleValue: e.target.value })}
+@@ -615,2 +615,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Fecha de Compra</label>
+-                <input
++                <label htmlFor="new-vehicle-purchaseDate" className="block font-medium text-slate-800">Fecha de Compra</label>
++                <input id="new-vehicle-purchaseDate"
+@@ -631,2 +631,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Versión / Trim</label>
+-                <input
++                <label htmlFor="new-vehicle-trim" className="block font-medium text-slate-800">Versión / Trim</label>
++                <input id="new-vehicle-trim"
+@@ -641,2 +641,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Color</label>
+-                <input
++                <label htmlFor="new-vehicle-color" className="block font-medium text-slate-800">Color</label>
++                <input id="new-vehicle-color"
+@@ -651,2 +651,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Medida de Llantas</label>
+-                <input
++                <label htmlFor="new-vehicle-tireSize" className="block font-medium text-slate-800">Medida de Llantas</label>
++                <input id="new-vehicle-tireSize"
+@@ -661,2 +661,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Capacidad Tanque (L)</label>
+-                <input
++                <label htmlFor="new-vehicle-fuelTankCapacityL" className="block font-medium text-slate-800">Capacidad Tanque (L)</label>
++                <input id="new-vehicle-fuelTankCapacityL"
+@@ -671,2 +671,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Proyecto / Centro de Costos</label>
+-                <input
++                <label htmlFor="new-vehicle-clientProject" className="block font-medium text-slate-800">Proyecto / Centro de Costos</label>
++                <input id="new-vehicle-clientProject"
+@@ -680,2 +680,2 @@ export const NewVehicleForm: React.FC<NewVehicleFormProps> = ({ onCancel, onSave
+-                <label className="block font-medium text-slate-800">Notas Operativas</label>
+-                <textarea
++                <label htmlFor="new-vehicle-notes" className="block font-medium text-slate-800">Notas Operativas</label>
++                <textarea id="new-vehicle-notes"
 diff --git a/src/components/PrintableDocument.tsx b/src/components/PrintableDocument.tsx
 index c54b1e0..d42ee94 100644
 --- a/src/components/PrintableDocument.tsx
@@ -250,6 +507,13 @@ index d872a18..2d3bcb1 100644
 +              onChange={(event) => openProject(event.target.value)}
 @@ -180,0 +189 @@ export function Sidebar({
 +              {projectIds.filter(id => !settings.projects.some(p => p.id === id)).map(id => <option key={id} value={id}>{id}</option>)}
+diff --git a/src/components/TableStatus.tsx b/src/components/TableStatus.tsx
+index 426ef3c..eb7b50b 100644
+--- a/src/components/TableStatus.tsx
++++ b/src/components/TableStatus.tsx
+@@ -17 +17 @@ const colors: Record<Tone, string> = {
+-  working: 'bg-sky-700 text-white', danger: 'bg-red-700 text-white', neutral: 'bg-slate-200 text-slate-800',
++  working: 'bg-brand-700 text-white', danger: 'bg-red-700 text-white', neutral: 'bg-slate-200 text-slate-800',
 diff --git a/src/components/TmfDailyValuation.tsx b/src/components/TmfDailyValuation.tsx
 index 89033e2..fa1c632 100644
 --- a/src/components/TmfDailyValuation.tsx
@@ -402,6 +666,74 @@ index b2e11a5..f26fb2c 100644
 -    confirmedState: baseline.current?.uid === authUser?.uid ? baseline.current?.state : undefined,
 +    getConfirmedState,
 +    confirmedState: getConfirmedState(),
+diff --git a/src/index.css b/src/index.css
+index 11e2130..1cf4565 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -4,11 +4,11 @@
+-  --color-brand-50: #edf5fa;
+-  --color-brand-100: #e0eef7;
+-  --color-brand-200: #c6e2f4;
+-  --color-brand-300: #a9d7f1;
+-  --color-brand-400: #72adce;
+-  --color-brand-500: #377fa9;
+-  --color-brand-600: #155d93;
+-  --color-brand-700: #174e79;
+-  --color-brand-800: #10456d;
+-  --color-brand-900: #0c3456;
+-  --color-brand-950: #03204a;
++  --color-brand-50: #eef4ff;
++  --color-brand-100: #dce8ff;
++  --color-brand-200: #b9d2ff;
++  --color-brand-300: #8eb5ff;
++  --color-brand-400: #5a91f7;
++  --color-brand-500: #3170e3;
++  --color-brand-600: #215acb;
++  --color-brand-700: #1b4fb6;
++  --color-brand-800: #163f92;
++  --color-brand-900: #11306e;
++  --color-brand-950: #0d1a33;
+@@ -21,3 +21,3 @@
+-  --fleetio-sidebar: #03204A;
+-  --fleetio-sidebar-hover: #143B60;
+-  --fleetio-sidebar-active: #1A5887;
++  --fleetio-sidebar: var(--color-brand-950);
++  --fleetio-sidebar-hover: #182d52;
++  --fleetio-sidebar-active: #1a3b74;
+@@ -25,4 +25,4 @@
+-  --fleetio-green: #155D93;
+-  --fleetio-green-hover: #10456D;
+-  --fleetio-green-text: #174E79;
+-  --fleetio-green-soft: #C6E2F4;
++  --fleetio-green: var(--color-brand-600);
++  --fleetio-green-hover: var(--color-brand-800);
++  --fleetio-green-text: var(--color-brand-700);
++  --fleetio-green-soft: var(--color-brand-100);
+@@ -45 +45 @@
+-    outline: 2px solid #155D93;
++    outline: 2px solid var(--color-brand-600);
+@@ -107 +107 @@ table.fleetio-table thead th {
+-  font-weight: 500;
++  font-weight: 600;
+@@ -250 +250 @@ table.fleetio-table tfoot td {
+-  background-color: #143B60;
++  background-color: var(--fleetio-sidebar-hover);
+@@ -280,0 +281,12 @@ table.fleetio-table tfoot td {
++dialog.fleet-modal {
++  margin: auto;
++  width: calc(100% - 1rem);
++  border: 0;
++  padding: 0;
++  background: transparent;
++}
++
++dialog.fleet-modal::backdrop {
++  background: rgb(8 20 35 / 55%);
++}
++
+@@ -807 +819 @@ table.fleetio-table tfoot td {
+-  background: linear-gradient(150deg, #03204a 8%, #103b61 65%, #155d93 100%);
++  background: linear-gradient(150deg, var(--color-brand-950) 8%, var(--color-brand-900) 65%, var(--color-brand-700) 100%);
 diff --git a/src/main.tsx b/src/main.tsx
 index c955b98..6b77ca2 100644
 --- a/src/main.tsx
@@ -1790,18 +2122,36 @@ index d994c3a..34b2797 100644
 +          report={valorizacionData} onSaveRoster={saveValuationRoster} onExcept={authorizeValuationException}
 +          syncStatus={cloudSyncStatus} canConfirm={can('operations:approve_shift')}
 diff --git a/src/views/OperationsView.tsx b/src/views/OperationsView.tsx
-index 9f66ccd..40acb24 100644
+index 9f66ccd..a4a8147 100644
 --- a/src/views/OperationsView.tsx
 +++ b/src/views/OperationsView.tsx
 @@ -53 +53 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ onNavigate, init
 -    confirmDailyValuation,
 +    confirmDailyValuation, saveValuationRoster, authorizeValuationException,
+@@ -519,4 +519,4 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ onNavigate, init
+-              ['turnos', `Producción y Partes de Turno (${state.shiftDispatches.length})`],
+-              ['valuation', 'Valorización diaria'],
+-              ['downtime', `Tiempo Caído y Disponibilidad (${state.downtimeEvents.length})`],
+-              ['hse', `Habilitación HSE · Stickers (${state.vehicles.length})`],
++              ['turnos', 'Partes de turno', state.shiftDispatches.length],
++              ['valuation', 'Valorización diaria', null],
++              ['downtime', 'Paradas y disponibilidad', state.downtimeEvents.length],
++              ['hse', 'Habilitación HSE', state.vehicles.length],
+@@ -524 +524 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ onNavigate, init
+-          ).map(([id, label]) => (
++          ).map(([id, label, count]) => (
+@@ -530 +530 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ onNavigate, init
+-              className={`border-b-2 py-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
++              className={`inline-flex min-h-11 items-center gap-1.5 border-b-2 py-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+@@ -536 +536 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ onNavigate, init
+-              {label}
++              {label}{count !== null && <span className="rounded-full bg-slate-100 px-1.5 font-mono tabular-nums">{count}</span>}
 @@ -546 +546,2 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ onNavigate, init
 -        syncStatus={cloudSyncStatus} canConfirm={can('operations:approve_shift')}
 +        onSaveRoster={saveValuationRoster} onExcept={authorizeValuationException}
 +          syncStatus={cloudSyncStatus} canConfirm={can('operations:approve_shift')}
 diff --git a/src/views/PartsView.tsx b/src/views/PartsView.tsx
-index f362cb5..55cfbbd 100644
+index f362cb5..37414d6 100644
 --- a/src/views/PartsView.tsx
 +++ b/src/views/PartsView.tsx
 @@ -0,0 +1 @@
@@ -1812,6 +2162,8 @@ index f362cb5..55cfbbd 100644
 +  if (countOpen) return <CycleCountPanel close={()=>setCountOpen(false)}/>;
 @@ -670,0 +674 @@ export const PartsView: React.FC<PartsViewProps> = ({
 +          {can('parts:manage') && <button className="rounded border px-2 py-1 text-xs" onClick={()=>setCountOpen(true)}>Conteo cíclico</button>}
+@@ -748,0 +753 @@ export const PartsView: React.FC<PartsViewProps> = ({
++                aria-label="Buscar repuestos"
 diff --git a/src/views/PurchasingView.tsx b/src/views/PurchasingView.tsx
 index 09f38c2..507e809 100644
 --- a/src/views/PurchasingView.tsx
@@ -2082,25 +2434,84 @@ index d00a459..e6f4131 100644
 +        <NewServiceReminderForm vehicles={state.vehicles} timezone={state.settings.timezone}
 +          onSave={addServiceReminder} onCreated={() => setCreateServiceOpen(false)}/>
 diff --git a/src/views/ReportsView.tsx b/src/views/ReportsView.tsx
-index fb95326..bae7c6e 100644
+index fb95326..0c06d9b 100644
 --- a/src/views/ReportsView.tsx
 +++ b/src/views/ReportsView.tsx
 @@ -0,0 +1 @@
 +import { ReplacementAnalysis } from '../components/ReplacementAnalysis';
 @@ -27,0 +29 @@ import { CostDetail, costNames, type CostSelection } from '../components/CostDet
 +import { DecisionSupport } from '../components/DecisionSupport';
-@@ -40 +42,2 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+@@ -36,0 +39,2 @@ interface ReportsViewProps {
++const compactAmount = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
++
+@@ -40 +44,2 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
 -  const [operational,setOperational] = useState(false);
 +  const [reportTab,setReportTab] = useState('Costos');
 +  const operational = reportTab !== 'Costos';
-@@ -118,2 +121,2 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+@@ -118,4 +123,4 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
 -      <div className="flex gap-1 text-xs">{['Costos','Reportes operativos'].map((label,i)=>
 -        <button key={label} aria-pressed={operational===Boolean(i)} onClick={()=>setOperational(Boolean(i))}
-+      <div className="flex flex-wrap gap-1 text-xs">{['Costos','Reportes operativos','Conservar o reemplazar','Apoyo a decisiones'].map(label=>
-+        <button key={label} aria-pressed={reportTab===label} onClick={()=>setReportTab(label)}
-@@ -121 +124 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+-          className="rounded border px-3 py-2 aria-pressed:bg-brand-50 aria-pressed:font-semibold">{label}</button>)}</div>
 -      {operational ? <OperationalReports initial={{kind:'pm',from,to,group:group || 'Todos',asset:''}}/> : <>
++      <div role="group" aria-label="Secciones de reportes" className="flex gap-1 overflow-x-auto p-1 text-xs">{['Costos','Reportes operativos','Conservar o reemplazar','Apoyo a decisiones'].map(label=>
++        <button key={label} aria-pressed={reportTab===label} onClick={()=>setReportTab(label)}
++          className="min-h-11 shrink-0 rounded border px-3 py-2 aria-pressed:bg-brand-50 aria-pressed:font-semibold">{label}</button>)}</div>
 +      {reportTab === 'Apoyo a decisiones' ? <DecisionSupport key={state.settings.activeProjectId}/> : reportTab === 'Conservar o reemplazar' ? <ReplacementAnalysis vehicles={tcoRows.map(row=>row.veh)} currency={state.settings.currency} project={state.settings.projectCode}/> : operational ? <OperationalReports initial={{kind:'pm',from,to,group:group || 'Todos',asset:''}}/> : <>
+@@ -181 +186 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+-          <div className="flex items-center gap-3 text-[11px] text-slate-600">
++          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+@@ -192 +197 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+-                <span className="h-2.5 w-2.5 rounded-xs bg-[#0284C7]" />
++                <span className="h-2.5 w-2.5 rounded-xs bg-[#215acb]" />
+@@ -207,6 +212,2 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+-                tickFormatter={(v) => {
+-                  const num = Number(v);
+-                  if (num === 0) return '$0';
+-                  if (Math.abs(num) >= 1000) return `$${Number((num / 1000).toFixed(1))}k`;
+-                  return `$${num}`;
+-                }}
++                width={52}
++                tickFormatter={value => compactAmount.format(Number(value))}
+@@ -230 +231 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate, reportFrom
+-                  fill="#0284C7"
++                  fill="#215acb"
+diff --git a/src/views/SettingsView.tsx b/src/views/SettingsView.tsx
+index 7eae1f8..6d906b6 100644
+--- a/src/views/SettingsView.tsx
++++ b/src/views/SettingsView.tsx
+@@ -464,2 +464,2 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
+-                    <label className="block font-medium text-slate-700">Empresa / Operador</label>
+-                    <input
++                    <label htmlFor="settings-company" className="block font-medium text-slate-700">Empresa / Operador</label>
++                    <input id="settings-company"
+@@ -474,2 +474,2 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
+-                    <label className="block font-medium text-slate-700">Proyecto / Frente Activo</label>
+-                    <input
++                    <label htmlFor="settings-project" className="block font-medium text-slate-700">Proyecto / Frente Activo</label>
++                    <input id="settings-project"
+@@ -552,0 +553 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
++                  aria-label="Filas CSV o TSV para importar equipos"
+@@ -727,2 +728,2 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
+-                    <label className="block font-medium text-slate-700">Moneda operativa</label>
+-                    <select
++                    <label htmlFor="settings-currency" className="block font-medium text-slate-700">Moneda operativa</label>
++                    <select id="settings-currency"
+@@ -741,2 +742,2 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
+-                    <label className="block font-medium text-slate-700">Unidad de distancia</label>
+-                    <select
++                    <label htmlFor="settings-distance" className="block font-medium text-slate-700">Unidad de distancia</label>
++                    <select id="settings-distance"
+@@ -755,2 +756,2 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
+-                    <label className="block font-medium text-slate-700">Unidad de volumen</label>
+-                    <select
++                    <label htmlFor="settings-volume" className="block font-medium text-slate-700">Unidad de volumen</label>
++                    <select id="settings-volume"
+diff --git a/src/views/TiresView.tsx b/src/views/TiresView.tsx
+index e604f0d..27569b0 100644
+--- a/src/views/TiresView.tsx
++++ b/src/views/TiresView.tsx
+@@ -411,0 +412 @@ export const TiresView: React.FC<TiresViewProps> = ({ onNavigate }) => {
++              aria-label="Buscar llanta por serial, activo o marca"
 diff --git a/src/views/VehicleDetailView.tsx b/src/views/VehicleDetailView.tsx
 index e2e384b..17403ae 100644
 --- a/src/views/VehicleDetailView.tsx
@@ -2154,6 +2565,12 @@ index e2e384b..17403ae 100644
 +                            <button onClick={()=>toggleVoidMeterReading(mr.id,!mr.voided)}>{mr.voided ? 'Restaurar lectura' : 'Anular lectura'}</button></details>} {!mr.voided && <EditRecordButton kind="meterReadings" id={mr.id} label="Corregir"/>}</td>
 @@ -3180,0 +3188 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
 +      {deferId && <PmDeferralDialog id={deferId} onClose={() => setDeferId('')}/>}
+diff --git a/src/views/VehiclesView.tsx b/src/views/VehiclesView.tsx
+index e6b0882..b385940 100644
+--- a/src/views/VehiclesView.tsx
++++ b/src/views/VehiclesView.tsx
+@@ -400,0 +401 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
++                  aria-label="Buscar equipo por código, nombre o VIN"
 diff --git a/src/views/WorkOrdersView.tsx b/src/views/WorkOrdersView.tsx
 index 3fa7e5c..d35c3ad 100644
 --- a/src/views/WorkOrdersView.tsx

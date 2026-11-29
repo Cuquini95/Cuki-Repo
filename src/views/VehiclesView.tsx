@@ -302,6 +302,7 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
+              aria-label="Buscar equipo por código, placa, serie o HSE"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar código, placa, serie, HSE..."
@@ -461,7 +462,7 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({
                           }
                           className="text-left"
                         >
-                          <span className="block font-mono font-bold text-[#214e96]">{veh.code}</span>
+                          <span className="block font-mono font-bold text-blue-700">{veh.code}</span>
                           <span className="block font-semibold text-slate-900">{veh.name}</span>
                           <div className="mt-0.5 text-[11px] text-slate-600">
                             {veh.year} ·{' '}
@@ -549,101 +550,101 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({
       >
         <form id="create-vehicle-form" onSubmit={handleCreateSubmit} className="space-y-4 text-xs">
           {formError && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-red-700">
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-red-700">
               {formError}
             </div>
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block font-medium text-slate-700">Código interno *</label>
+            <label className="block font-medium text-slate-700">
+              Código interno *
               <input
                 type="text"
                 required
                 value={draft.code}
                 onChange={(e) => setDraft({ ...draft, code: e.target.value })}
                 placeholder="Ej. GTP-VOL-21"
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Nombre del equipo *</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Nombre del equipo *
               <input
                 type="text"
                 required
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 placeholder="Ej. Volquete Mack Granite 6x4"
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Placa / Registro ATTT *</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Placa / Registro ATTT *
               <input
                 type="text"
                 required
                 value={draft.licensePlate}
                 onChange={(e) => setDraft({ ...draft, licensePlate: e.target.value })}
                 placeholder="Ej. PA-TC-9821"
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Serie / VIN</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Serie / VIN
               <input
                 type="text"
                 value={draft.vin}
                 onChange={(e) => setDraft({ ...draft, vin: e.target.value })}
                 placeholder="Serie de fábrica o VIN"
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Marca</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Marca
               <input
                 type="text"
                 value={draft.make}
                 onChange={(e) => setDraft({ ...draft, make: e.target.value })}
                 placeholder="Ej. Caterpillar / Mack / Komatsu"
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Modelo</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Modelo
               <input
                 type="text"
                 value={draft.model}
                 onChange={(e) => setDraft({ ...draft, model: e.target.value })}
                 placeholder="Ej. 336D2 / Granite 64FR"
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Horómetro inicial (h)</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Horómetro inicial (h)
               <input
                 type="number"
                 min={0}
                 step="0.1"
                 value={draft.horometerHrs}
                 onChange={(e) => setDraft({ ...draft, horometerHrs: Number(e.target.value) })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Odómetro inicial (km)</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Odómetro inicial (km)
               <input
                 type="number"
                 min={0}
                 value={draft.odometerKm}
                 onChange={(e) => setDraft({ ...draft, odometerKm: Number(e.target.value) })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Tipo de activo</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Tipo de activo
               <select
                 value={draft.type}
                 onChange={(e) => setDraft({ ...draft, type: e.target.value as VehicleType })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               >
                 {VEHICLE_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -651,13 +652,13 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Grupo / Frente</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Grupo / Frente
               <select
                 value={draft.group}
                 onChange={(e) => setDraft({ ...draft, group: e.target.value as FleetGroup })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               >
                 {GROUPS.map((g) => (
                   <option key={g} value={g}>
@@ -665,13 +666,13 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Próximo nivel PM</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Próximo nivel PM
               <select
                 value={draft.nextPmLevel}
                 onChange={(e) => setDraft({ ...draft, nextPmLevel: e.target.value as PmLevel })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               >
                 {PM_LEVELS.map((lvl) => (
                   <option key={lvl} value={lvl}>
@@ -679,41 +680,41 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Próximo PM (horas)</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Próximo PM (horas)
               <input
                 type="number"
                 min={0}
                 value={draft.nextPmHours}
                 onChange={(e) => setDraft({ ...draft, nextPmHours: Number(e.target.value) })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Código Etiqueta HSE</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Código Etiqueta HSE
               <input
                 type="text"
                 value={draft.hseStickerCode}
                 onChange={(e) => setDraft({ ...draft, hseStickerCode: e.target.value })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Vencimiento Etiqueta HSE</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Vencimiento Etiqueta HSE
               <input
                 type="date"
                 value={draft.hseStickerExpiry}
                 onChange={(e) => setDraft({ ...draft, hseStickerExpiry: e.target.value })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-mono font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Combustible</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Combustible
               <select
                 value={draft.fuelType}
                 onChange={(e) => setDraft({ ...draft, fuelType: e.target.value as FuelType })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               >
                 {FUEL_TYPES.map((f) => (
                   <option key={f} value={f}>
@@ -721,13 +722,13 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700">Operador asignado</label>
+            </label>
+            <label className="block font-medium text-slate-700">
+              Operador asignado
               <select
                 value={draft.assignedOperatorId}
                 onChange={(e) => setDraft({ ...draft, assignedOperatorId: e.target.value })}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 focus:border-blue-600 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
               >
                 <option value="">Sin asignar</option>
                 {operators.map((op) => (
@@ -736,17 +737,17 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
           </div>
-          <div>
-            <label className="block font-medium text-slate-700">Notas operativas</label>
+          <label className="block font-medium text-slate-700">
+            Notas operativas
             <textarea
               rows={2}
               value={draft.notes}
               onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
-              className="mt-1 w-full rounded-md border border-slate-300 p-2.5 focus:border-blue-600 focus:outline-none"
+              className="mt-1 w-full rounded-md border border-slate-300 p-2.5 font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
             />
-          </div>
+          </label>
         </form>
       </Modal>
     </div>

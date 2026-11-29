@@ -99,26 +99,26 @@ export const SettingsView: React.FC = () => {
           Personaliza el nombre de la empresa y el proyecto o frente activo que aparece en el encabezado, reportes y exportaciones.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
-          <div>
-            <label className="block font-medium text-slate-700">Empresa / Operador</label>
+          <label className="block font-medium text-slate-700">
+            Empresa / Operador
             <input
               type="text"
               disabled={!can('settings:manage')}
               value={state.settings.organizationName}
               onChange={(e) => updateSettings({ organizationName: e.target.value })}
-              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 disabled:bg-slate-100"
+              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
             />
-          </div>
-          <div>
-            <label className="block font-medium text-slate-700">Proyecto / Frente Activo</label>
+          </label>
+          <label className="block font-medium text-slate-700">
+            Proyecto / Frente Activo
             <input
               type="text"
               disabled={!can('settings:manage')}
               value={state.settings.projectCode}
               onChange={(e) => updateSettings({ projectCode: e.target.value })}
-              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 disabled:bg-slate-100"
+              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
             />
-          </div>
+          </label>
         </div>
       </section>
 
@@ -168,11 +168,12 @@ export const SettingsView: React.FC = () => {
         </div>
 
         <textarea
+          aria-label="Filas CSV o TSV para importar equipos"
           rows={5}
           value={importText}
           onChange={(e) => setImportText(e.target.value)}
           placeholder="Pega aquí las filas copiadas de Google Sheets o un archivo CSV..."
-          className="mt-2 w-full rounded-md border border-slate-300 bg-slate-50/50 p-3 font-mono text-xs text-slate-800 focus:border-blue-700 focus:bg-white focus:outline-none"
+          className="mt-2 w-full rounded-md border border-slate-300 bg-slate-50/50 p-3 font-mono text-xs text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none"
         />
 
         {importFeedback && (
@@ -263,48 +264,48 @@ export const SettingsView: React.FC = () => {
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="text-sm font-semibold text-slate-900">Unidades y Moneda</h2>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 text-xs">
-          <div>
-            <label className="block font-medium text-slate-700">Moneda operativa</label>
+          <label className="block font-medium text-slate-700">
+            Moneda operativa
             <select
               disabled={!can('settings:manage')}
               value={state.settings.currency}
               onChange={(e) =>
                 updateSettings({ currency: e.target.value as 'USD' | 'MXN' })
               }
-              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 disabled:bg-slate-100"
+              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
             >
               <option value="USD">Dólar Estadounidense / Balboa (USD)</option>
               <option value="MXN">Peso Mexicano (MXN)</option>
             </select>
-          </div>
-          <div>
-            <label className="block font-medium text-slate-700">Unidad de distancia</label>
+          </label>
+          <label className="block font-medium text-slate-700">
+            Unidad de distancia
             <select
               disabled={!can('settings:manage')}
               value={state.settings.distanceUnit}
               onChange={(e) =>
                 updateSettings({ distanceUnit: e.target.value as 'km' | 'mi' })
               }
-              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 disabled:bg-slate-100"
+              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
             >
               <option value="km">Kilómetros (km)</option>
               <option value="mi">Millas (mi)</option>
             </select>
-          </div>
-          <div>
-            <label className="block font-medium text-slate-700">Unidad de volumen</label>
+          </label>
+          <label className="block font-medium text-slate-700">
+            Unidad de volumen
             <select
               disabled={!can('settings:manage')}
               value={state.settings.volumeUnit}
               onChange={(e) =>
                 updateSettings({ volumeUnit: e.target.value as 'gal' | 'L' })
               }
-              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 disabled:bg-slate-100"
+              className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
             >
               <option value="gal">Galones (gal · Panamá)</option>
               <option value="L">Litros (L)</option>
             </select>
-          </div>
+          </label>
         </div>
       </section>
 
@@ -319,7 +320,7 @@ export const SettingsView: React.FC = () => {
           </p>
         </div>
         <TableViewport label="Estados de órdenes de trabajo">
-          <table className="vektor-data-table" style={{ minWidth: 630 }} aria-label="Estados de órdenes de trabajo">
+          <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 630 }} aria-label="Estados de órdenes de trabajo">
             <colgroup>
               <col style={{ width: 125 }} />
               <col />
@@ -337,10 +338,10 @@ export const SettingsView: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {state.settings.workOrderStatuses.map((st) => (
                 <tr key={st.key}>
-                  <td className="px-5 py-3 font-semibold text-slate-900">{st.key}</td>
-                  <td className="px-5 py-3 text-slate-600">{st.description}</td>
-                  <td className="px-5 py-3 text-slate-700">{st.isDefault ? 'Sí' : '—'}</td>
-                  <td className="px-5 py-3 text-right">
+                  <td data-label="Estado" className="px-5 py-3 font-semibold text-slate-900">{st.key}</td>
+                  <td data-label="Descripción" data-card-wide className="px-5 py-3 text-slate-600">{st.description}</td>
+                  <td data-label="Por defecto" className="px-5 py-3 text-slate-700">{st.isDefault ? 'Sí' : '—'}</td>
+                  <td data-label="Cierra y bloquea la OT" className="px-5 py-3 text-right">
                     <button
                       type="button"
                       disabled={!can('settings:manage')}

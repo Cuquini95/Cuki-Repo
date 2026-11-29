@@ -143,7 +143,7 @@ export const DirectoryView: React.FC = () => {
       {subTab === 'contacts' ? (
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <TableViewport label="Personal">
-            <table className="vektor-data-table" style={{ minWidth: 925 }} aria-label="Personal">
+            <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 925 }} aria-label="Personal">
               <colgroup>
                 <col style={{ width: 190 }} />
                 <col style={{ width: 120 }} />
@@ -169,24 +169,24 @@ export const DirectoryView: React.FC = () => {
                   ).length;
                   return (
                     <tr key={cnt.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
+                      <td data-label="Nombre" data-card-wide className="px-4 py-3">
                         <div className="font-semibold text-slate-900">{cnt.name}</div>
                         <div className="font-mono text-[11px] text-slate-400">{cnt.positionCode}</div>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">{cnt.role}</td>
-                      <td className="px-4 py-3 text-slate-600">{cnt.group}</td>
-                      <td className="px-4 py-3 text-slate-600">
+                      <td data-label="Rol" className="px-4 py-3 text-slate-700">{cnt.role}</td>
+                      <td data-label="Grupo" className="px-4 py-3 text-slate-600">{cnt.group}</td>
+                      <td data-label="Contacto" data-card-wide className="px-4 py-3 text-slate-600">
                         <div>{cnt.email}</div>
                         <div className="font-mono text-[11px] text-slate-400">{cnt.phone}</div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-700">
+                      <td data-label="Licencia / Tarifa" className="px-4 py-3 font-mono text-[11px] text-slate-700">
                         {(cnt.role === 'Mecánico' || cnt.role === 'Jefe de Taller') && cnt.hourlyRate
                           ? `${formatCurrency(cnt.hourlyRate, state.settings.currency)}/h`
                           : cnt.licenseNumber
                           ? `${cnt.licenseNumber} · Vence ${formatDate(cnt.licenseExpiry)}`
                           : '—'}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900">
+                      <td data-label="Equipos asignados" className="px-4 py-3 text-right font-mono tabular-nums text-slate-900">
                         {assignedCount}
                       </td>
                     </tr>
@@ -199,7 +199,7 @@ export const DirectoryView: React.FC = () => {
       ) : (
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <TableViewport label="Proveedores">
-            <table className="vektor-data-table" style={{ minWidth: 875 }} aria-label="Proveedores">
+            <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 875 }} aria-label="Proveedores">
               <colgroup>
                 <col style={{ width: 190 }} />
                 <col style={{ width: 145 }} />
@@ -221,19 +221,19 @@ export const DirectoryView: React.FC = () => {
               <tbody className="divide-y divide-slate-100">
                 {state.vendors.map((vnd) => (
                   <tr key={vnd.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-semibold text-slate-900">{vnd.name}</td>
-                    <td className="px-4 py-3 text-slate-700">{vnd.type}</td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td data-label="Proveedor" data-card-wide className="px-4 py-3 font-semibold text-slate-900">{vnd.name}</td>
+                    <td data-label="Clasificación" className="px-4 py-3 text-slate-700">{vnd.type}</td>
+                    <td data-label="Contacto" data-card-wide className="px-4 py-3 text-slate-600">
                       <div>{vnd.contactName}</div>
                       <div className="text-[11px] text-slate-400">
                         {vnd.email} · {vnd.phone}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{vnd.city}</td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
+                    <td data-label="Ciudad" className="px-4 py-3 text-slate-600">{vnd.city}</td>
+                    <td data-label="Calificación" className="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
                       {vnd.rating.toFixed(1)} / 5.0
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-medium tabular-nums text-slate-900">
+                    <td data-label="Gasto acumulado" className="px-4 py-3 text-right font-mono font-medium tabular-nums text-slate-900">
                       {formatCurrency(vendorSpend(vnd.id), state.settings.currency)}
                     </td>
                   </tr>

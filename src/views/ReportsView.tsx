@@ -135,20 +135,33 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate }) => {
       </div>
 
       {/* Stacked Cost Chart */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Costo registrado por equipo ({state.settings.currency})
-        </h2>
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Costo registrado por equipo ({state.settings.currency})
+          </h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600" aria-label="Series de costos">
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-[#215acb]" aria-hidden="true" /> Combustible
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-[#64748b]" aria-hidden="true" /> Mantenimiento
+            </span>
+          </div>
+        </div>
         <div className="mt-4 h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="code" tick={{ fontSize: 12, fill: '#475569' }} axisLine={false} tickLine={false} />
               <YAxis
+                width={48}
                 tick={{ fontSize: 11, fill: '#64748b' }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => `$${Math.round(v / 1000)}k`}
+                tickFormatter={(v) =>
+                  new Intl.NumberFormat('es-PA', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(v))
+                }
               />
               <Tooltip
                 formatter={(val) =>
@@ -156,7 +169,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate }) => {
                 }
                 contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '12px' }}
               />
-              <Bar dataKey="Combustible" stackId="a" fill="#1d4ed8" />
+              <Bar dataKey="Combustible" stackId="a" fill="#215acb" />
               <Bar dataKey="Mantenimiento" stackId="a" fill="#64748b" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -169,7 +182,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate }) => {
           <h2 className="text-sm font-semibold text-slate-900">Desglose TCO por Vehículo</h2>
         </div>
         <TableViewport label="Costos por equipo">
-          <table className="vektor-data-table" style={{ minWidth: 1005 }} aria-label="Costos por equipo">
+          <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 1005 }} aria-label="Costos por equipo">
             <colgroup>
               <col />
               <col style={{ width: 165 }} />
@@ -195,7 +208,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate }) => {
             <tbody className="divide-y divide-slate-100">
               {tcoRows.map((row) => (
                 <tr key={row.veh.id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td data-label="Equipo" data-card-wide className="px-4 py-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() =>
@@ -205,28 +218,28 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onNavigate }) => {
                           selectedVehicleTab: 'resumen',
                         })
                       }
-                      className="font-medium text-blue-700 hover:underline"
+                      className="text-left font-medium text-blue-700 hover:underline"
                     >
                       {row.veh.code} · {row.veh.name}
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{row.veh.group}</td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
+                  <td data-label="Grupo" data-card-wide className="px-4 py-3 text-slate-600">{row.veh.group}</td>
+                  <td data-label="Odómetro" className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
                     {formatDistance(row.veh.odometerKm, state.settings.distanceUnit)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
+                  <td data-label="Mantenimiento" className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
                     {formatCurrency(row.maintenanceCost, state.settings.currency)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
+                  <td data-label="Combustible" className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
                     {formatCurrency(row.fuelCost, state.settings.currency)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
+                  <td data-label="Total registrado" className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
                     {formatCurrency(row.totalOperatingCost, state.settings.currency)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
+                  <td data-label="Costo por km" className="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
                     {formatCurrency(row.costPerKm, state.settings.currency)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
+                  <td data-label="Rendimiento" className="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
                     {formatEfficiency(row.avgKmPerLiter, state.settings)}
                   </td>
                 </tr>

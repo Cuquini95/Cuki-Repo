@@ -308,48 +308,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onCrea
         </div>
       </div>
 
-      <section aria-label="Mi trabajo" className="space-y-3 !shadow-none">
-        <button type="button" onClick={() => onNavigate({ section: primaryWork.section })}
-          className="vektor-role-action flex min-h-[82px] w-full items-center gap-4 rounded-xl px-4 py-4 text-left sm:min-h-[94px] sm:px-5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-white/15">
-            <PrimaryWorkIcon className="size-5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-base font-bold sm:text-xl">{primaryWork.label}</span>
-            {role === 'gerencia' && (
-              <span className="mt-1 block text-sm text-white/90">
-                {awaitingApproval === 0
-                  ? 'Sin OC pendientes de aprobación'
-                  : awaitingApproval === 1
-                    ? '1 OC pendiente de aprobación'
-                    : `${awaitingApproval} OC pendientes de aprobación`}
-              </span>
-            )}
-          </span>
-          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
-        </button>
-        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-          {quickActions.map(({ label, section }) => {
-            const Icon = ACTION_ICONS[section];
-            return (
-              <button key={label} type="button" onClick={() => onNavigate({ section })}
-                className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-left text-xs font-semibold text-slate-900 hover:border-blue-400 hover:bg-blue-50/30 sm:min-h-[84px] sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:text-sm">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#eaf0ff] text-[#2856aa]">
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
       <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Seleccionar vista de panel"
             value={activeProfile.id}
             onChange={(e) => selectDashboardProfile(e.target.value)}
-            className="min-h-10 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none"
+            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none"
           >
             {state.settings.dashboardProfiles.map((prof) => (
               <option key={prof.id} value={prof.id}>
@@ -362,7 +326,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onCrea
             aria-label="Filtrar por grupo de flota"
             value={selectedGroup}
             onChange={(e) => setSelectedGroup(e.target.value as 'Todos' | FleetGroup)}
-            className="min-h-10 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none"
+            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none"
           >
             {GROUPS.map((g) => (
               <option key={g} value={g}>
@@ -374,7 +338,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onCrea
           <button
             type="button"
             onClick={() => setCustomizeOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Personalizar tablero
@@ -398,6 +362,42 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onCrea
           ))}
         </section>
       )}
+
+      <section aria-label="Mi trabajo" className="space-y-3 !shadow-none">
+        <button type="button" onClick={() => onNavigate({ section: primaryWork.section })}
+          className="vektor-role-action flex min-h-[76px] w-full items-center gap-4 rounded-xl px-4 py-3.5 text-left transition-colors sm:min-h-[84px] sm:px-5">
+          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-white/15">
+            <PrimaryWorkIcon className="size-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-bold sm:text-lg">{primaryWork.label}</span>
+            {role === 'gerencia' && (
+              <span className="mt-0.5 block text-xs text-white/90 sm:text-sm">
+                {awaitingApproval === 0
+                  ? 'Sin OC pendientes de aprobación'
+                  : awaitingApproval === 1
+                    ? '1 OC pendiente de aprobación'
+                    : `${awaitingApproval} OC pendientes de aprobación`}
+              </span>
+            )}
+          </span>
+          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+        </button>
+        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+          {quickActions.map(({ label, section }) => {
+            const Icon = ACTION_ICONS[section];
+            return (
+              <button key={label} type="button" onClick={() => onNavigate({ section })}
+                className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-left text-xs font-semibold text-slate-900 transition-colors hover:border-blue-400 hover:bg-blue-50/40 sm:min-h-[72px] sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:text-sm">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {isVisible('active_work_orders') && (
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
@@ -496,8 +496,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onCrea
                 </button>
               </div>
               <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600" aria-label="Series de costos">
-                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#086e79]" aria-hidden="true" /> Combustible</span>
-                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#536a84]" aria-hidden="true" /> Mantenimiento</span>
+                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#215acb]" aria-hidden="true" /> Combustible</span>
+                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#64748b]" aria-hidden="true" /> Mantenimiento</span>
               </div>
               {costTrendData.length === 0 ? (
                 <p className="py-12 text-center text-sm text-slate-600">Sin costos registrados para este grupo.</p>
@@ -524,10 +524,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onCrea
                         fontSize: '12px',
                       }}
                     />
-                    <Bar dataKey="combustible" name="Combustible" fill="#086e79" radius={[3, 3, 0, 0]}>
+                    <Bar dataKey="combustible" name="Combustible" fill="#215acb" radius={[3, 3, 0, 0]}>
                       <LabelList dataKey="combustible" position="insideTop" fill="#fff" fontSize={11} formatter={(value) => Number(value) > 0 ? Math.round(Number(value)).toLocaleString('es-PA') : ''} />
                     </Bar>
-                    <Bar dataKey="mantenimiento" name="Mantenimiento" fill="#536a84" radius={[3, 3, 0, 0]}>
+                    <Bar dataKey="mantenimiento" name="Mantenimiento" fill="#64748b" radius={[3, 3, 0, 0]}>
                       <LabelList dataKey="mantenimiento" position="insideTop" fill="#fff" fontSize={11} formatter={(value) => Number(value) > 0 ? Math.round(Number(value)).toLocaleString('es-PA') : ''} />
                     </Bar>
                   </BarChart>
@@ -696,8 +696,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onCrea
         )}
       </div>
 
-      {/* Secondary Row: Work Orders, Low Stock, Latest Meters */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      {/* Secondary Row: Low Stock, Latest Meters */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {isVisible('low_stock_parts') && (
           <section className="rounded-xl border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 px-5 py-3.5">

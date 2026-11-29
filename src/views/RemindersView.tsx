@@ -181,14 +181,14 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ onNavigate }) => {
       {subTab === 'service' ? (
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <TableViewport label="Mantenimiento preventivo">
-            <table className="vektor-data-table" style={{ minWidth: 880 }} aria-label="Mantenimiento preventivo">
+            <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 980 }} aria-label="Mantenimiento preventivo">
               <colgroup>
-                <col style={{ width: 180 }} />
+                <col style={{ width: 175 }} />
                 <col />
-                <col style={{ width: 95 }} />
-                <col style={{ width: 140 }} />
-                <col style={{ width: 100 }} />
-                <col style={{ width: 125 }} />
+                <col style={{ width: 105 }} />
+                <col style={{ width: 130 }} />
+                <col style={{ width: 120 }} />
+                <col style={{ width: 205 }} />
               </colgroup>
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-500">
@@ -207,7 +207,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ onNavigate }) => {
                   const linkedWo = state.workOrders.find((w) => w.id === rem.linkedWorkOrderId);
                   return (
                     <tr key={rem.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td data-label="Equipo" data-card-wide className="px-4 py-3 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() =>
@@ -217,19 +217,19 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ onNavigate }) => {
                               selectedVehicleTab: 'recordatorios',
                             })
                           }
-                          className="font-medium text-blue-700 hover:underline"
+                          className="text-left font-medium text-blue-700 hover:underline"
                         >
                           {veh ? `${veh.code} · ${veh.make}` : rem.vehicleId}
                         </button>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Servicio" data-card-wide className="px-4 py-3">
                         <div className="font-semibold text-slate-900">{rem.serviceTask}</div>
                         <div className="text-[11px] text-slate-500">
                           {rem.intervalHrs ? `Cada ${rem.intervalHrs} h` : `Cada ${formatDistance(rem.intervalKm, state.settings.distanceUnit)}`}{' '}
                           o {rem.intervalMonths} meses
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td data-label="Estado" className="px-4 py-3 whitespace-nowrap">
                         <div className={`vektor-status ${reminderStatusTextClass(computed.status)}`}>{computed.status}</div>
                         {linkedWo && (
                           <button
@@ -243,7 +243,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ onNavigate }) => {
                           </button>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-700 whitespace-nowrap">
+                      <td data-label="Vence en" className="px-4 py-3 font-mono text-slate-700 whitespace-nowrap">
                         <div>
                           {typeof rem.nextDueHrs === 'number'
                             ? formatHours(rem.nextDueHrs)
@@ -251,7 +251,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ onNavigate }) => {
                         </div>
                         <div className="text-[11px] text-slate-500">{formatDate(rem.nextDueDate)}</div>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                      <td data-label="Margen" className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
                         {typeof computed.remainingHrs === 'number' ? (
                           <div className={computed.remainingHrs <= 0 ? 'font-semibold text-red-700' : 'text-slate-700'}>
                             {computed.remainingHrs >= 0
@@ -271,14 +271,14 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ onNavigate }) => {
                             : `Vencido hace ${Math.abs(computed.remainingDays)} días`}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
+                      <td data-label="Acciones" data-card-wide className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                           {!linkedWo && (
                             <button
                               type="button"
                               disabled={!can('workorder:manage')}
                               onClick={() => handleScheduleWorkOrder(rem)}
-                              className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-40"
+                              className="inline-flex min-h-8 items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-40"
                             >
                               <Wrench className="h-3 w-3" />
                               Crear OT
@@ -288,7 +288,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ onNavigate }) => {
                             type="button"
                             disabled={!can('reminder:manage')}
                             onClick={() => snoozeServiceReminder(rem.id, 14)}
-                            className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                            className="min-h-8 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                           >
                             Posponer 14d
                           </button>

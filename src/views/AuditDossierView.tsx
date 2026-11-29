@@ -158,7 +158,7 @@ export const AuditDossierView: React.FC = () => {
               <h2 className="text-sm font-semibold text-slate-900">Parámetros del Encargo</h2>
             </div>
             <TableViewport label="Parámetros de auditoría">
-              <table className="vektor-data-table" style={{ minWidth: 620 }} aria-label="Parámetros de auditoría">
+              <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 620 }} aria-label="Parámetros de auditoría">
                 <colgroup>
                   <col style={{ width: 180 }} />
                   <col />
@@ -174,9 +174,10 @@ export const AuditDossierView: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {AUDIT_PARAMETERS.map((row) => (
                     <tr key={row.param}>
-                      <td className="px-5 py-3 font-semibold text-slate-900">{row.param}</td>
-                      <td className="px-5 py-3 text-slate-700">{row.value}</td>
+                      <td data-label="Parámetro" className="px-5 py-3 font-semibold text-slate-900">{row.param}</td>
+                      <td data-label="Descripción" data-card-wide className="px-5 py-3 text-slate-700">{row.value}</td>
                       <td
+                        data-label="Estado"
                         className={`px-5 py-3 font-medium ${
                           row.status === 'Bloqueado'
                             ? 'text-red-700'
@@ -200,7 +201,7 @@ export const AuditDossierView: React.FC = () => {
               <h2 className="text-sm font-semibold text-slate-900">Mapa Funcional del Producto</h2>
             </div>
             <TableViewport label="Mapa funcional">
-              <table className="vektor-data-table" style={{ minWidth: 655 }} aria-label="Mapa funcional">
+              <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 655 }} aria-label="Mapa funcional">
                 <colgroup>
                   <col style={{ width: 170 }} />
                   <col />
@@ -216,9 +217,9 @@ export const AuditDossierView: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {FUNCTIONAL_MAP.map((row) => (
                     <tr key={row.dimension}>
-                      <td className="px-5 py-3 font-semibold text-slate-900">{row.dimension}</td>
-                      <td className="px-5 py-3 text-slate-700 leading-relaxed">{row.finding}</td>
-                      <td className="px-5 py-3 font-medium text-slate-700">{row.status}</td>
+                      <td data-label="Dimensión" className="px-5 py-3 font-semibold text-slate-900">{row.dimension}</td>
+                      <td data-label="Hallazgo" data-card-wide className="px-5 py-3 text-slate-700 leading-relaxed">{row.finding}</td>
+                      <td data-label="Clasificación" className="px-5 py-3 font-medium text-slate-700">{row.status}</td>
                     </tr>
                   ))}
                 </tbody>

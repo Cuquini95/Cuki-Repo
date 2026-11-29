@@ -19,7 +19,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #327ea6;
+    outline: 2px solid #215acb;
     outline-offset: 2px;
   }
 }
@@ -37,30 +37,30 @@
   }
 }
 
-/* Shared palette for the command center and the operational modules. */
+/* Unified Cobalt Blue brand palette across the command center and operational modules. */
 @theme {
-  --color-blue-50: #e9f6f6;
-  --color-blue-100: #d4eeee;
-  --color-blue-200: #b3dddf;
-  --color-blue-300: #8bc5ca;
-  --color-blue-400: #55a4ac;
-  --color-blue-500: #28858e;
-  --color-blue-600: #086e79;
-  --color-blue-700: #075d68;
-  --color-blue-800: #084b54;
-  --color-blue-900: #083b44;
+  --color-blue-50: #eef4ff;
+  --color-blue-100: #dce8ff;
+  --color-blue-200: #b9d2ff;
+  --color-blue-300: #8eb5ff;
+  --color-blue-400: #5a91f7;
+  --color-blue-500: #3170e3;
+  --color-blue-600: #215acb;
+  --color-blue-700: #1b4fb6;
+  --color-blue-800: #163f92;
+  --color-blue-900: #11306e;
   --color-slate-50: #f2f6f9;
   --color-slate-200: #e0e6eb;
   --color-slate-900: #142537;
 }
 
 .vektor-sidebar {
-  background: linear-gradient(#0e1b33, #09182e);
+  background: linear-gradient(180deg, #0d1a33 0%, #091428 100%);
 }
 
 .vektor-nav-active {
-  background: #1b4d73;
-  box-shadow: inset 3px 0 #54bbc5;
+  background: #1a3b74;
+  box-shadow: inset 3px 0 #60a5fa;
 }
 
 .vektor-drawer {
@@ -74,6 +74,21 @@
 
 .vektor-drawer::backdrop {
   background: rgb(8 20 35 / 65%);
+}
+
+.vektor-modal {
+  margin: auto;
+  width: calc(100% - 2rem);
+  max-height: 90dvh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.vektor-modal::backdrop {
+  background: rgb(8 20 35 / 55%);
+  backdrop-filter: blur(2px);
 }
 
 .vektor-dashboard section {
@@ -114,12 +129,12 @@
 }
 
 .vektor-role-action {
-  background: #215acb;
+  background: linear-gradient(135deg, #215acb 0%, #1b4fb6 100%);
   color: #fff;
 }
 
 .vektor-role-action:hover {
-  background: #1b4fb6;
+  background: linear-gradient(135deg, #1b4fb6 0%, #163f92 100%);
 }
 
 .vektor-table-viewport {
@@ -166,6 +181,11 @@
 
 .vektor-data-table :is(td, th).text-right {
   font-variant-numeric: tabular-nums;
+}
+
+.vektor-data-table td:not(.text-right) button {
+  max-width: 100%;
+  text-align: left;
 }
 
 .vektor-data-table td button {
@@ -237,11 +257,13 @@
 
 .vektor-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0 0.25rem;
   width: fit-content;
   max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
   border: 1px solid #e0e6eb;
   border-radius: 0.625rem;
   background: white;
@@ -249,18 +271,19 @@
 }
 
 .vektor-tabs > button {
+  flex: 0 0 auto;
   min-height: 2.5rem;
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: 0;
   box-shadow: none;
   color: #46566b;
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .vektor-tabs > button[aria-pressed="true"] {
-  border-color: #2867d8;
-  color: #214e96;
+  border-color: #215acb;
+  color: #163f92;
   font-weight: 650;
 }
 

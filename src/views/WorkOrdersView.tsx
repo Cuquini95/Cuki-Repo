@@ -765,15 +765,15 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-wrap gap-x-2 border-b border-slate-200 px-3 sm:px-4" role="group" aria-label="Estado de la orden">
+        <div className="flex flex-nowrap gap-x-1 overflow-x-auto border-b border-slate-200 px-3 sm:px-4" role="group" aria-label="Estado de la orden">
           {STATUS_TABS.map((tab) => {
             const count = tab === 'Todas' ? state.workOrders.length : state.workOrders.filter((order) => order.status === tab).length;
             const active = statusFilter === tab;
             return (
               <button key={tab} type="button" onClick={() => setStatusFilter(tab)} aria-pressed={active}
-                className={`inline-flex min-h-11 items-center gap-1.5 border-b-[3px] px-2 text-xs font-semibold ${active ? 'border-[#2867d8] text-[#214e96]' : 'border-transparent text-slate-600 hover:bg-slate-50'}`}>
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-[3px] px-2.5 text-xs font-semibold transition-colors ${active ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600 hover:bg-slate-50'}`}>
                 {tab}
-                <span className={`rounded-full px-2 py-0.5 text-[10px] tabular-nums ${active ? 'bg-[#e9f0fd]' : 'bg-slate-100'}`}>{count}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] tabular-nums ${active ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>{count}</span>
               </button>
             );
           })}
@@ -785,12 +785,12 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
             <input type="search" aria-label="Buscar orden" value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="OT o equipo"
-              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm" />
+              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none" />
           </label>
           <label className="grid gap-1 text-xs font-medium text-slate-600">
             Prioridad
             <select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as 'Todas' | IssuePriority)}
-              className="min-h-11 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900">
+              className="min-h-11 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
               {(['Todas', 'Crítica', 'Alta', 'Media', 'Baja'] as const).map((priority) => (
                 <option key={priority}>{priority}</option>
               ))}
@@ -820,18 +820,27 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
                   {filtered.map((order) => {
                     const vehicle = vehicleById.get(order.vehicleId);
                     const isPreviewed = previewedOrder?.id === order.id;
+                    const selectPreview = () => {
+                      setPreviewId(order.id);
+                      if (window.matchMedia('(max-width: 1279px)').matches) {
+                        document.getElementById('vista-previa-ot')?.focus();
+                      }
+                    };
                     return (
-                      <tr key={order.id} className={isPreviewed ? 'bg-[#edf5ff]' : 'hover:bg-slate-50'}>
-                        <td className={`border-l-[3px] py-1 pl-2 pr-1 sm:pl-3 ${isPreviewed ? 'border-[#2867d8]' : 'border-transparent'}`}>
+                      <tr
+                        key={order.id}
+                        onClick={selectPreview}
+                        onDoubleClick={() => onSelectWorkOrder(order.id)}
+                        className={`cursor-pointer transition-colors ${isPreviewed ? 'bg-blue-50/80' : 'hover:bg-slate-50'}`}
+                      >
+                        <td className={`border-l-[3px] py-1 pl-2 pr-1 sm:pl-3 ${isPreviewed ? 'border-blue-600' : 'border-transparent'}`}>
                           <button type="button" aria-pressed={isPreviewed} aria-controls="vista-previa-ot"
-                            aria-label={`Ver ${order.code}`}
-                            onClick={() => {
-                              setPreviewId(order.id);
-                              if (window.matchMedia('(max-width: 1279px)').matches) {
-                                document.getElementById('vista-previa-ot')?.focus();
-                              }
+                            aria-label={`Seleccionar ${order.code}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              selectPreview();
                             }}
-                            className="inline-flex min-h-11 max-w-full items-center text-left font-mono font-semibold text-[#214e96] hover:underline">
+                            className="inline-flex min-h-11 max-w-full items-center text-left font-mono font-semibold text-blue-700 hover:underline">
                             {order.code}
                           </button>
                         </td>
@@ -839,15 +848,13 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
                           {vehicle?.code ?? order.vehicleId}
                         </td>
                         <td className="px-2 py-2">
-                          <button type="button" onClick={() => onSelectWorkOrder(order.id)}
-                            title={order.summary}
-                            className="block max-w-full truncate text-left font-medium text-slate-900 hover:underline">
+                          <span title={order.summary} className="block max-w-full truncate font-medium text-slate-900">
                             {order.summary}
-                          </button>
+                          </span>
                           <span className={`mt-1 block text-[11px] lg:hidden ${workOrderStatusTextClass(order.status)}`}>{order.status}</span>
                         </td>
                         <td className="hidden px-2 py-2 lg:table-cell">
-                          <span className={`rounded-full bg-white px-2 py-1 ${issuePriorityTextClass(order.priority)}`}>{order.priority}</span>
+                          <span className={`vektor-status ${issuePriorityTextClass(order.priority)}`}>{order.priority}</span>
                         </td>
                         <td className={`hidden px-2 py-2 lg:table-cell ${workOrderStatusTextClass(order.status)}`}>{order.status}</td>
                       </tr>

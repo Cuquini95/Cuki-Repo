@@ -181,6 +181,7 @@ export const PartsView: React.FC<{ initialQuery?: string }> = ({ initialQuery })
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
+                aria-label="Buscar repuesto por SKU, nombre o fabricante"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar SKU, nombre o fabricante..."
@@ -194,7 +195,7 @@ export const PartsView: React.FC<{ initialQuery?: string }> = ({ initialQuery })
       {subTab === 'catalog' ? (
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <TableViewport label="Existencias de repuestos">
-            <table className="vektor-data-table" style={{ minWidth: 915 }} aria-label="Existencias de repuestos">
+            <table className="vektor-data-table vektor-mobile-cards" style={{ minWidth: 915 }} aria-label="Existencias de repuestos">
               <colgroup>
                 <col />
                 <col style={{ width: 175 }} />
@@ -220,17 +221,17 @@ export const PartsView: React.FC<{ initialQuery?: string }> = ({ initialQuery })
                   const low = part.quantityOnHand <= part.reorderPoint;
                   return (
                     <tr key={part.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
+                      <td data-label="Repuesto y SKU" data-card-wide className="px-4 py-3">
                         <div className="font-semibold text-slate-900">{part.name}</div>
                         <div className="font-mono text-[11px] text-slate-500">
                           {part.sku} · {part.manufacturer}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Categoría y ubicación" data-card-wide className="px-4 py-3">
                         <div className="text-slate-800">{part.category}</div>
                         <div className="text-[11px] text-slate-500">{part.location}</div>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                      <td data-label="Existencia" className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap">
                         <div className={low ? 'font-semibold text-red-700' : 'font-medium text-slate-900'}>
                           {part.quantityOnHand} uds
                         </div>
@@ -240,16 +241,16 @@ export const PartsView: React.FC<{ initialQuery?: string }> = ({ initialQuery })
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-600">
+                      <td data-label="Punto de reposición" className="px-4 py-3 text-right font-mono tabular-nums text-slate-600">
                         {part.reorderPoint}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
+                      <td data-label="Costo unitario" className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
                         {formatCurrency(part.unitCost, state.settings.currency)}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono font-medium tabular-nums text-slate-900">
+                      <td data-label="Valor en stock" className="px-4 py-3 text-right font-mono font-medium tabular-nums text-slate-900">
                         {formatCurrency(part.quantityOnHand * part.unitCost, state.settings.currency)}
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <td data-label="Acción" className="px-4 py-3 text-right whitespace-nowrap">
                         <button
                           type="button"
                           disabled={!can('parts:manage')}
