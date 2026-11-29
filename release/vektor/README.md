@@ -22,3 +22,11 @@ La corrección cubre el cierre por equipo y turno, las correcciones de horómetr
 ## Vista previa Vercel
 
 El despliegue de consulta usa la revisión GitHub indicada en sus metadatos y la fuente base del proyecto Vercel. El script build-preview.sh comprueba los paquetes generados, ejecuta las pruebas y compila el modo de solo lectura. La vista requiere una cuenta con membresía. Los cambios operativos requieren la versión de escritura y el esquema Supabase correspondiente.
+
+## Publicar en el dominio de producción
+
+La raíz histórica del repositorio contiene la demo. El proyecto de Vercel publica la aplicación operativa desde `release/vektor`. El envío de cambios a `main` por sí solo no publica la demo en producción.
+
+Para repetir el despliegue, usa la revisión integrada en `main` y los archivos privados del proyecto Vercel identificados por el despliegue base del manifiesto. En el directorio de compilación deben estar `app-source.tgz`, `.env.production`, `fiscal-check.ts`, `unit-check.ts` y el `package.json` del envoltorio. Descarga la revisión de GitHub en un subdirectorio y, desde el directorio de compilación, ejecuta `bash github-release/release/vektor/build-preview.sh production`. La salida es `dist`. El argumento predeterminado sigue compilando una vista previa de consulta.
+
+En el mismo proyecto Vercel, usa el destino `production`, conserva la configuración de rutas y cabeceras del último despliegue operativo y registra el SHA como `gitMetadata.commitSha`. Coteja el SHA servido por el dominio principal y comprueba allí el inicio de sesión, el editor de inspecciones y su service worker. Las migraciones y funciones de Supabase se despliegan por separado. Consulta su historial antes de repetir una migración.
