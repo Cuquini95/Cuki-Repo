@@ -714,10 +714,10 @@ index 6b77ca2..a5dc723 100644
    {readOnlyPreview && <div role="status" className="bg-slate-800 px-3 py-1 text-center text-xs text-white">Vista previa de Vektor Flota · Solo lectura</div>}
 diff --git a/src/mobile-fleet.css b/src/mobile-fleet.css
 new file mode 100644
-index 0000000..b75bc65
+index 0000000..27772b5
 --- /dev/null
 +++ b/src/mobile-fleet.css
-@@ -0,0 +1,390 @@
+@@ -0,0 +1,530 @@
 +.fleet-mobile-nav { display: none; }
 +.fleet-issue-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 +.fleet-issue-search {
@@ -1107,6 +1107,146 @@ index 0000000..b75bc65
 +  .fleet-issues-screen .fleetio-table :is(th, td) { padding-block: 11px; font-size: .875rem; }
 +  .fleet-issues-screen .fleetio-table td:nth-child(4) { white-space: normal; overflow-wrap: anywhere; }
 +  .fleet-issues-screen .fleetio-table td:nth-child(4) > button { max-width: 28rem; white-space: normal; }
++}
++
++:root[data-fleet-view="phone"] {
++  --fleet-phone-title-size: clamp(24px, 4.2vw, 34px);
++  --fleet-phone-row-size: clamp(18px, 3.2vw, 24px);
++  --fleet-phone-secondary-size: clamp(14px, 2.6vw, 18px);
++
++  .fleet-wordmark { font-size: clamp(15px, 2.9vw, 20px); }
++  .fleet-mobile-nav button { font-size: clamp(12px, 2.3vw, 16px); }
++  .fleet-phone-issue-content > strong { font-size: var(--fleet-phone-row-size); }
++  .fleet-phone-issue-reference { font-size: var(--fleet-phone-secondary-size); }
++  .fleet-issues-mobile-title { font-size: var(--fleet-phone-title-size); }
++
++  .fleet-assets-heading h1 {
++    margin: 0;
++    font-size: var(--fleet-phone-title-size);
++    font-weight: 750;
++    letter-spacing: -.035em;
++    line-height: 1.15;
++    color: #142b25;
++  }
++
++  .fleet-assets-heading button {
++    min-width: 44px;
++    min-height: 48px;
++    justify-content: center;
++  }
++
++  .fleet-assets-heading button > svg { width: 18px; height: 18px; }
++  .fleet-assets-tools-label { display: none; }
++  .fleet-assets-add { border-radius: 24px; padding-inline: 12px; font-size: var(--fleet-phone-secondary-size); }
++  .fleet-assets-tabs button { min-height: 44px; padding-block: 4px; font-size: var(--fleet-phone-secondary-size); }
++  .fleet-assets-filters > .fleet-assets-search { flex: 1 1 180px; width: auto; }
++  .fleet-assets-search input { min-height: 50px; padding-inline-start: 38px; }
++  .fleet-assets-search svg { width: 17px; height: 17px; }
++  .fleet-assets-filters summary { min-height: 46px; align-content: center; font-size: .875rem; }
++  .fleet-assets-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
++  .fleet-assets-sort select, .fleet-assets-sort button { min-height: 44px; border-radius: 8px; border: 1px solid #c9d8cf; background: white; padding-inline: 10px; }
++  .fleet-assets-results { overflow: hidden; border-radius: 12px; }
++
++  .fleet-asset-list li + li { border-top: 1px solid #d8e3dc; }
++  .fleet-asset-row {
++    display: grid;
++    grid-template-columns: auto minmax(0, 1fr) auto;
++    align-items: center;
++    gap: 14px;
++    min-height: clamp(96px, 15.8vw, 112px);
++    padding: 13px 14px;
++    color: #172e27;
++  }
++  .fleet-asset-row:active { background: #e3efe7; }
++  .fleet-asset-row:focus-visible { outline-offset: -3px; }
++  .fleet-asset-row > div:first-child {
++    width: clamp(48px, 9vw, 62px);
++    height: clamp(48px, 9vw, 62px);
++    border-radius: 10px;
++    background-color: #dfece6;
++    color: #284e40;
++  }
++  .fleet-asset-row > div:first-child > span { font-size: var(--fleet-phone-secondary-size); }
++  .fleet-asset-row > svg { color: #4f6d61; }
++  .fleet-asset-row-info { display: grid; justify-items: start; gap: 4px; min-width: 0; line-height: 1.25; }
++  .fleet-asset-row-info > strong { font-size: var(--fleet-phone-row-size); font-weight: 750; }
++  .fleet-asset-row-info > span:nth-child(2) { font-size: var(--fleet-phone-secondary-size); color: #415a51; overflow-wrap: anywhere; }
++  .fleet-asset-state {
++    padding: 3px 8px;
++    border-radius: 18px;
++    background: #eaf0ed;
++    color: #46534e;
++    font-size: clamp(12px, 2.2vw, 16px);
++    font-weight: 650;
++  }
++  .fleet-asset-state[data-status="Activo"] { background: #ddefe5; color: #1c5b3c; }
++  .fleet-asset-state[data-status="En taller"] { background: #f9edcf; color: #735020; }
++  .fleet-asset-state[data-status="Fuera de servicio"] { background: #f7e5df; color: #8b3226; }
++
++  .fleet-asset-detail-header { padding: 10px clamp(16px, 4vw, 32px) 0; color: #17372d; }
++  .fleet-asset-detail-layout { flex-direction: column; align-items: stretch; gap: 16px; }
++  .fleet-asset-back { min-height: 44px; font-size: var(--fleet-phone-secondary-size); }
++  .fleet-asset-back button { min-height: 44px; gap: 8px; color: #285746; font-weight: 650; }
++  .fleet-asset-back button svg { width: 20px; height: 20px; }
++  .fleet-asset-identity { align-items: flex-start; gap: 14px; }
++  .fleet-asset-identity > div { flex: 1; }
++  .fleet-asset-detail-title { font-size: clamp(32px, 6vw, 44px); font-weight: 750; line-height: 1.13; color: #17372d; }
++  .fleet-asset-detail-title :is(span, small) { display: block; }
++  .fleet-asset-detail-title small { margin-block: 4px; font-size: var(--fleet-phone-row-size); font-weight: 650; color: #294c40; }
++  .fleet-asset-specs { font-size: var(--fleet-phone-secondary-size); overflow-wrap: anywhere; }
++  .fleet-asset-detail-stats { gap: 8px 10px; margin-top: 12px; font-size: var(--fleet-phone-secondary-size); }
++  .fleet-asset-detail-stats > button:first-child {
++    min-height: 54px;
++    padding: 5px 10px;
++    border-radius: 8px;
++    background: #e9f1ec;
++    font: inherit;
++    font-weight: 700;
++    text-align: left;
++  }
++  .fleet-asset-detail-stats small { display: block; font-size: .75em; font-weight: 500; color: #365f4d; }
++  .fleet-asset-detail-state { min-height: 44px; padding-inline: 8px; }
++  .fleet-asset-blocker { margin-top: 12px; font-size: var(--fleet-phone-secondary-size); }
++  .fleet-asset-blocker button { min-height: 44px; margin-inline-start: 0; display: block; }
++  .fleet-asset-actions > :is(button, div > button) { min-height: 44px; min-width: 44px; font-size: .875rem; }
++  .fleet-asset-detail-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; }
++  .fleet-asset-detail-tabs button { flex: 0 0 auto; min-height: 49px; font-size: var(--fleet-phone-secondary-size); white-space: nowrap; }
++  .fleet-asset-latest-failure {
++    display: flex;
++    width: 100%;
++    align-items: center;
++    justify-content: space-between;
++    gap: 10px;
++    min-height: 70px;
++    margin-block: 14px;
++    padding: 10px 13px;
++    border: 1px solid #e5c8b8;
++    border-radius: 10px;
++    background: #fbefe7;
++    color: #623c2d;
++    text-align: left;
++  }
++  .fleet-asset-latest-failure :is(small, strong) { display: block; }
++  .fleet-asset-latest-failure small { font-size: var(--fleet-phone-secondary-size); }
++  .fleet-asset-latest-failure strong { font-size: var(--fleet-phone-row-size); }
++}
++
++:root[data-fleet-view="phone"] {
++  .fleet-assets-screen [role=group][aria-label="Filtrar por estado"] button {
++    font-size: var(--fleet-phone-secondary-size);
++  }
++  .fleet-asset-panels { display: flex; }
++  .fleet-asset-panels button { min-height: 44px; font-size: var(--fleet-phone-secondary-size); }
++  .fleet-asset-fields h2 { font-size: var(--fleet-phone-row-size); }
++  .fleet-asset-fields button:not(dl button) { min-height: 44px; font-size: var(--fleet-phone-secondary-size); }
++  .fleet-asset-fields input[type=search] { min-height: 46px; }
++  .fleet-asset-fields :is(dt, dd) {
++    align-self: start;
++    font-size: var(--fleet-phone-secondary-size);
++    line-height: 1.35;
++    overflow-wrap: anywhere;
++  }
++  .fleet-asset-fields dl > div { padding-block: 13px; }
 +}
 diff --git a/src/views/DashboardView.tsx b/src/views/DashboardView.tsx
 index de18c4a..0f8743c 100644
@@ -1615,26 +1755,305 @@ index 507e809..fd0a47d 100644
                return (
                  <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-3">
                    {displayedOrders.map(renderOrderCard)}
+diff --git a/src/views/VehicleDetailView.tsx b/src/views/VehicleDetailView.tsx
+index 17403ae..9bb0ebb 100644
+--- a/src/views/VehicleDetailView.tsx
++++ b/src/views/VehicleDetailView.tsx
+@@ -11,6 +11,7 @@ import { meterReadingComparator } from '../utils/meterHistory';
+ import { serviceLabel, inspectionLabel, fleetLabel } from '../utils/displayLabels';
+ import { RecordTable } from '../components/RecordTable';
+ import { isOpenCritical, releaseBlocker } from '../utils/dispatchRelease';
++import { useFleetView } from '../hooks/useFleetView';
+ import { formatVehicleAmount } from '../utils/vehicleFinancials';
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
+ import {
+@@ -140,6 +141,7 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+   onChangeTab,
+   onNavigate,
+ }) => {
++  const phone = useFleetView() === 'phone';
+   const {
+     state,
+     can,
+@@ -610,17 +612,20 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+   const blockingOrder = vehicleWorkOrders.find(w => w.status !== 'Cancelada' && w.status !== 'Completada');
+   const responsible = state.contacts.find(c => c.id === critical?.assignedToId);
+   const waitingRelease = vehicle.status === 'Pendiente de liberación';
++  const latestOpenIssue = openVehicleIssues.reduce<typeof openVehicleIssues[number] | undefined>((latest, issue) => (
++    !latest || (issue.lastWorkshopReport || issue.reportedAt) > (latest.lastWorkshopReport || latest.reportedAt) ? issue : latest
++  ), undefined);
+   const primaryMeterDisplay =
+     vehicle.meterMode === 'horometro' || (vehicle.meterMode !== 'odometro' && vehicle.horometerHrs > 0)
+       ? (vehicle.meterMissing?.horometerHrs && vehicle.horometerHrs===0 ? 'Sin lectura vigente' : formatHours(vehicle.horometerHrs))
+       : (vehicle.meterMissing?.odometerKm && vehicle.odometerKm===0 ? 'Sin lectura vigente' : formatDistance(vehicle.odometerKm,state.settings.distanceUnit));
+ 
+   return (
+-    <div className="flex min-h-[calc(100vh-56px)] flex-col bg-[#F7F8F9]">
++    <div className="fleet-asset-detail flex min-h-[calc(100vh-56px)] flex-col bg-[#F7F8F9]">
+       {/* FLEETIO FULL-BLEED WHITE VEHICLE HEADER + TAB STRIP (matches frame_04 & frame_15) */}
+-      <div className="border-b border-slate-200 bg-white px-5 pt-3.5 sm:px-6">
++      <div className="fleet-asset-detail-header border-b border-slate-200 bg-white px-5 pt-3.5 sm:px-6">
+         {/* Back Breadcrumb */}
+-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
++        <div className="fleet-asset-back flex items-center gap-1.5 text-xs text-slate-500">
+           <button
+             type="button"
+             onClick={() => onNavigate({ section: 'vehicles', subTab: 'lista' })}
+@@ -634,9 +639,9 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+         </div>
+ 
+         {/* Main Header Row */}
+-        <div className="mt-2 flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
++        <div className="fleet-asset-detail-layout mt-2 flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+           {/* Left: 68x68 Photo/Badge Upload Trigger + 4 Metadata Rows */}
+-          <div className="flex items-start gap-4 min-w-0">
++          <div className="fleet-asset-identity flex items-start gap-4 min-w-0">
+             <label
+               title={
+                 can('vehicle:edit')
+@@ -680,14 +685,14 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+               )}
+             </label>
+             <div className="min-w-0">
+-              <h1 className="font-display text-[22px] font-bold leading-tight tracking-tight text-slate-900">
+-                {vehicle.code} · {vehicle.name}
++              <h1 className="fleet-asset-detail-title font-display text-[22px] font-bold leading-tight tracking-tight text-slate-900">
++                {phone ? <><span>{vehicle.code}</span><small>{vehicle.name}</small></> : `${vehicle.code} · ${vehicle.name}`}
+               </h1>
+-              <div className="mt-0.5 text-[12.5px] text-slate-500">
++              <div className="fleet-asset-specs mt-0.5 text-[12.5px] text-slate-500">
+                 {fleetLabel(vehicle.type)} · {vehicle.year} {vehicle.make} {vehicle.model} ·{' '}
+                 <span className="font-mono text-slate-600">{vehicle.vin}</span>
+               </div>
+-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
++              <div className="fleet-asset-detail-stats mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+                 <button
+                   type="button"
+                   disabled={!can('meter:log')}
+@@ -695,9 +700,10 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+                   title="Haz clic para registrar lectura de medidor"
+                   className="font-mono font-medium text-slate-800 fleetio-dotted hover:text-brand-700 disabled:cursor-default"
+                 >
++                  {phone && <small>Última lectura</small>}
+                   {primaryMeterDisplay}
+                 </button>
+-                <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
++                <span className="fleet-asset-detail-state inline-flex items-center gap-1.5 font-medium text-slate-700">
+                   <span className={`h-2 w-2 rounded-full ${dotColor}`} />
+                   {formatVehicleStatus(vehicle.status)}
+                 </span>
+@@ -714,7 +720,7 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+                   {operator ? operator.name : 'Sin asignar'}
+                 </button>
+               </div>
+-              {(blocker || waitingRelease || vehicle.status === 'Fuera de servicio') && <div className="mt-1 text-sm">
++              {(blocker || waitingRelease || vehicle.status === 'Fuera de servicio') && <div className="fleet-asset-blocker mt-1 text-sm">
+                 <b>{critical ? critical.code + ' · ' + critical.title : blocker || (waitingRelease ? 'Pendiente de liberación' : 'Causa por documentar')}</b>
+                 <span className="ml-2">Responsable: {responsible?.name || (waitingRelease ? 'Despacho' : 'Sin asignar')}</span>
+                 <button className="ml-2 font-semibold text-brand-800 underline" onClick={() => {
+@@ -747,7 +753,7 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+           </div>
+ 
+           {/* Right: Fleetio Exact Action Cluster (Assign icon · Watch · ••• · Edit · + Add ▾) */}
+-          <div className="relative flex flex-wrap items-center gap-2 shrink-0">
++          <div className="fleet-asset-actions relative flex flex-wrap items-center gap-2 shrink-0">
+             <button
+               type="button"
+               onClick={() => onNavigate({ section: 'vehicles', subTab: 'asignaciones' })}
+@@ -1001,7 +1007,14 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+           </div>
+         </div>
+ 
+-        <nav className="mt-2 flex flex-wrap items-center gap-x-3 border-t" aria-label="Pestañas del activo">
++        {phone && activeTab === 'resumen' && latestOpenIssue && latestOpenIssue.id !== critical?.id && (
++          <button type="button" className="fleet-asset-latest-failure"
++            onClick={() => onNavigate({ section: 'issues', subTab: 'issues', selectedIssueId: latestOpenIssue.id })}>
++            <span><small>Última falla abierta · {latestOpenIssue.code}</small><strong>{latestOpenIssue.title}</strong></span>
++            <span aria-hidden="true">›</span>
++          </button>
++        )}
++        <nav className="fleet-asset-detail-tabs mt-2 flex flex-wrap items-center gap-x-3 border-t" aria-label="Pestañas del activo">
+           {visibleTabs.map((tab) => (
+             <button
+               key={tab.id}
+@@ -1039,7 +1052,7 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+         </div>
+       )}
+ 
+-      <div className="flex flex-wrap gap-2 border-b border-slate-200 bg-white px-4 py-2 lg:hidden" aria-label="Paneles del activo">
++      <div className="fleet-asset-panels flex flex-wrap gap-2 border-b border-slate-200 bg-white px-4 py-2 lg:hidden" aria-label="Paneles del activo">
+         {([{ id: 'comments', label: 'Comentarios' }, { id: 'photos', label: 'Fotos' }, { id: 'documents', label: 'Documentos' }] as const).map((item) => (
+           <button type="button" key={item.id} aria-expanded={sidePanel === item.id}
+             onClick={() => setSidePanel((prev) => prev === item.id ? null : item.id)}
+@@ -1063,7 +1076,7 @@ const VehicleDetailContent: React.FC<VehicleDetailViewProps> = ({
+           {activeTab === 'resumen' && (
+             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+               {/* LEFT COLUMN: Fleetio "Fields" Card (matches frame_15.jpg) */}
+-              <section className="rounded-lg border border-slate-200 bg-white lg:col-span-6">
++              <section className="fleet-asset-fields rounded-lg border border-slate-200 bg-white lg:col-span-6">
+                 <div className="flex items-center justify-between px-5 pt-4 pb-3">
+                   <h2 className="font-display text-[15px] font-semibold text-slate-900">
+                     Campos del Equipo
 diff --git a/src/views/VehiclesView.tsx b/src/views/VehiclesView.tsx
-index b385940..f38b4fc 100644
+index b385940..06e287c 100644
 --- a/src/views/VehiclesView.tsx
 +++ b/src/views/VehiclesView.tsx
-@@ -1,5 +1,6 @@
- import { TablePager } from '../components/TablePager';
- import { ListTable } from '../components/ListTable';
-+import { MobileAssetPreview, opensAssetPreview } from '../components/MobileAssetPreview';
- import { EditRecordButton } from '../components/RecordEditor';
- import { CountFilters, MoreFilters } from '../components/CountFilters';
- import { fleetLabel } from '../utils/displayLabels';
-@@ -120,6 +121,7 @@ function loadSavedVehiclesFilter(): SavedVehiclesFilter {
+@@ -10,6 +10,7 @@ import {
+   AlertTriangle,
+   ArrowUpDown,
+   CheckCircle2,
++  ChevronRight,
+   Download,
+   ExternalLink,
+   FileSpreadsheet,
+@@ -28,6 +29,7 @@ import {
+ } from '../components/VehicleSubViews';
+ import { getVehicleStatusDotColor, VehicleBadge } from '../components/VehicleBadge';
+ import { useCurrentRoute } from '../hooks/useFleetNavigation';
++import { useFleetView } from '../hooks/useFleetView';
+ import { fleetGroups } from '../utils/fleetRoute';
+ import { vehicleListStatus, vehiclesForGroup } from '../utils/fleetCohorts';
+ import { useFleet } from '../store/FleetContext';
+@@ -120,6 +122,7 @@ function loadSavedVehiclesFilter(): SavedVehiclesFilter {
  export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNavigate }) => {
    const { state, authUser, can, bulkUpdateVehicles, updateVehicle } = useFleet();
    const { route, updateRoute } = useCurrentRoute();
-+  const [previewAssetId, setPreviewAssetId] = useState<string | null>(null);
++  const phone = useFleetView() === 'phone';
    // Legacy list preferences only seed an ordinary visit. Explicit links describe their own cohort.
    const [legacy] = useState(() => Object.keys(route).every((k) => k === 'section' || k === 'subTab')
      ? loadSavedVehiclesFilter() : defaults);
-@@ -536,12 +538,10 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+@@ -288,8 +291,10 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+       : 'Activos';
+ 
+   return (
+-    <div className="space-y-4">
+-      <div className="flex items-center justify-between gap-2">
++    <div className="fleet-assets-screen space-y-4">
++      <div className="fleet-assets-heading flex items-center justify-between gap-2">
++        {phone && <h1>{pageTitle}</h1>}
++        <div className={phone ? 'hidden' : undefined}>
+         <ModuleTitleSwitcher
+           title={pageTitle}
+           activeId={subView}
+@@ -305,32 +310,35 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+             onNavigate({ section: 'vehicles', subTab: parsed });
+           }}
+         />
++        </div>
+         {subView === 'lista' && (
+           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+             <button
+               type="button"
+               onClick={() => onNavigate({ section: 'settings' })}
+               title="Google Sheets"
++              aria-label="Google Sheets"
+               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+             >
+               <FileSpreadsheet className="h-3.5 w-3.5 text-[#008A4B]" />
+-              <span className="hidden sm:inline">Sheets</span>
++              <span className="fleet-assets-tools-label hidden sm:inline">Sheets</span>
+             </button>
+             <button
+               type="button"
+               onClick={handleExportCsv}
+               title="Exportar CSV"
++              aria-label="Exportar CSV"
+               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+             >
+               <Download className="h-3.5 w-3.5" />
+-              <span className="hidden sm:inline">CSV</span>
++              <span className="fleet-assets-tools-label hidden sm:inline">CSV</span>
+             </button>
+             <button
+               type="button"
+               onClick={() => onNavigate({ section: 'vehicles', createMode: 'vehicle' })}
+               disabled={!can('vehicle:create')}
+               title={!can('vehicle:create') ? 'Requiere rol Gerencia o Coordinador' : 'Agregar activo'}
+-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-600 px-3 sm:px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-300 whitespace-nowrap shrink-0"
++              className="fleet-assets-add inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-600 px-3 sm:px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-300 whitespace-nowrap shrink-0"
+             >
+               <Plus className="h-4 w-4" />
+               <span>Agregar</span>
+@@ -342,7 +350,7 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+       {/* Fleetio Vehicles Module Sub-Tabs with Emerald Underline */}
+       <div className="border-b border-slate-200">
+         <nav
+-          className="-mb-px flex items-center gap-5 overflow-x-auto no-scrollbar"
++          className="fleet-assets-tabs -mb-px flex items-center gap-5 overflow-x-auto no-scrollbar"
+           aria-label="Submódulos de Activos"
+         >
+           {(
+@@ -393,8 +401,8 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+               value, label: value === 'Todos' ? value : formatVehicleStatus(value),
+               count: value === 'Todos' ? matching.length : matching.filter(v => vehicleListStatus(v.status) === value).length,
+             }))} value={statusFilter} onChange={value => changeFilters({initialFilter:value})}/>
+-            <div className="flex flex-wrap items-center gap-2">
+-              <div className="relative flex-1 min-w-[180px] sm:flex-none sm:w-64">
++            <div className="fleet-assets-filters flex flex-wrap items-center gap-2">
++              <div className="fleet-assets-search relative flex-1 min-w-[180px] sm:flex-none sm:w-64">
+                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                 <input
+                   type="search"
+@@ -431,6 +439,16 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+                   </option>
+                 ))}
+               </select>
++              {phone && <div className="fleet-assets-sort">
++                <label htmlFor="mobile-fleet-sort">Ordenar por</label>
++                <select id="mobile-fleet-sort" value={sortBy} onChange={(e) => changeFilters({ sort: e.target.value as RouteState['sort'] })}>
++                  <option value="code">Código</option>
++                  <option value="horometerHrs">Horómetro</option>
++                  <option value="odometerKm">Odómetro</option>
++                </select>
++                <button type="button" aria-label={sortAsc ? 'Cambiar a descendente' : 'Cambiar a ascendente'}
++                  onClick={() => changeFilters({ direction: sortAsc ? 'desc' : 'asc' })}><ArrowUpDown size={19} aria-hidden="true" /></button>
++              </div>}
+ </MoreFilters>
+             </div>
+           </div>
+@@ -477,7 +495,7 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+           )}
+ 
+           {/* Fleetio High-Density Vehicle List Grid */}
+-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
++          <div className="fleet-assets-results overflow-x-auto rounded-lg border border-slate-200 bg-white">
+             {filtered.length === 0 ? (
+               <div className="px-6 py-12 text-center">
+                 <p className="text-sm font-medium text-slate-900">Sin activos</p>
+@@ -485,6 +503,32 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
+                   Ajusta los filtros o importa tu hoja FLOTA desde Configuración.
+                 </p>
+               </div>
++            ) : phone ? (
++              <ul className="fleet-asset-list" aria-label="Equipos de la flota">
++                {paginatedVehicles.map(vehicle => {
++                  const destination: RouteState = { section: 'vehicle-detail', selectedVehicleId: vehicle.id, selectedVehicleTab: 'resumen' };
++                  const status = vehicleListStatus(vehicle.status);
++                  return (
++                    <li key={vehicle.id} data-route-focus={`vehicle-${vehicle.id}`}>
++                      <a className="fleet-asset-row" data-route-primary href={fleetRouteUrl(window.location.href, destination).href}
++                        onClick={(event) => {
++                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
++                          event.preventDefault();
++                          onNavigate(destination);
++                        }}>
++                        <VehicleBadge type={vehicle.type} status={vehicle.status} size="md"
++                          showDot={false} photoUrl={getVehiclePhotoUrl(vehicle)} alt={vehicle.name} />
++                        <span className="fleet-asset-row-info">
++                          <strong>{vehicle.code}</strong>
++                          <span>{vehicle.name || [vehicle.make, vehicle.model].filter(Boolean).join(' ')}</span>
++                          <span className="fleet-asset-state" data-status={status}>{formatVehicleStatus(status)}</span>
++                        </span>
++                        <ChevronRight size={23} aria-hidden="true" />
++                      </a>
++                    </li>
++                  );
++                })}
++              </ul>
+             ) : (
+               <ListTable phone={[2, 7, 11]} tablet={[2, 4, 5, 7, 9, 11]}>
+                 <thead>
+@@ -536,12 +580,7 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
                          i.vehicleId === veh.id &&
                          (i.status === 'Abierta' || i.status === 'En atención')
                      ).length;
@@ -1644,21 +2063,10 @@ index b385940..f38b4fc 100644
 -                        selectedVehicleId: veh.id,
 -                        selectedVehicleTab: 'resumen',
 -                      });
-+                    const openVehicle = () => {
-+                      if (opensAssetPreview()) setPreviewAssetId(veh.id);
-+                      else onNavigate({ section: 'vehicle-detail', selectedVehicleId: veh.id, selectedVehicleTab: 'resumen' });
-+                    };
++                    const openVehicle = () => onNavigate({ section: 'vehicle-detail', selectedVehicleId: veh.id, selectedVehicleTab: 'resumen' });
                      return (
                        <tr
                          key={veh.id}
-@@ -747,6 +747,7 @@ export const VehiclesView: React.FC<VehiclesViewProps> = ({ initialSubTab, onNav
-           </div>
-         </>
-       )}
-+      {previewAssetId && <MobileAssetPreview assetId={previewAssetId} onClose={() => setPreviewAssetId(null)} onNavigate={onNavigate} />}
-     </div>
-   );
- };
 diff --git a/src/views/WorkOrdersView.tsx b/src/views/WorkOrdersView.tsx
 index d35c3ad..d83c4db 100644
 --- a/src/views/WorkOrdersView.tsx
