@@ -2,7 +2,8 @@
 set -euo pipefail
 release_dir="$(cd "$(dirname "$0")" && pwd)"
 deploy_dir="$PWD"
-candidate_dir="$deploy_dir/.candidate"
+candidate_dir="$(mktemp -d)"
+trap 'rm -rf -- "$candidate_dir"' EXIT
 node "$release_dir/prepare.mjs" "$deploy_dir/app-source.tgz" "$candidate_dir"
 cp "$deploy_dir/.env.production" "$candidate_dir/.env.production"
 cp "$deploy_dir/fiscal-check.ts" "$deploy_dir/unit-check.ts" "$candidate_dir/"
@@ -33,4 +34,7 @@ node --input-type=module - <<'JS'
 import fs from 'node:fs';
 fs.writeFileSync('dist/inspection-offline.html', '<!doctype html><html lang="es"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/"><title>Vektor Flota</title><a href="/">Abrir la vista previa de consulta</a></html>');
 JS
-cp -R dist "$deploy_dir/dist"
+if [[ -e "$deploy_dir/dist" ]]; then
+  mv "$deploy_dir/dist" "$candidate_dir/previous-dist"
+fi
+mv dist "$deploy_dir/dist"
