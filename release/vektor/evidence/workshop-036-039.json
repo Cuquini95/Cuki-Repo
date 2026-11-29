@@ -1,0 +1,186 @@
+{
+  "sourceManifestSha256": "3a0f164137d4b87b52f1641446841eb5958eeeeea0a4ab8401d05349c0ae7026",
+  "edition": "Vektor Flota, revisión de taller",
+  "environment": "Chromium y PostgreSQL 17.6 aislado con transporte REST e identidades de ensayo. Escritura activada. Flota y comprobantes sintéticos.",
+  "role": "Jefatura de ensayo",
+  "result": "12 de 12",
+  "runs": [
+    {
+      "case": "036",
+      "run": "QA-036-1",
+      "elapsed": 0.409,
+      "utc": "2026-11-29T00:11:39.889069+00:00",
+      "revision": 0,
+      "observed": {
+        "OT": [
+          "OT-QA-B",
+          "OT-QA-E"
+        ],
+        "OC": [
+          "OC-QA-B",
+          "OC-QA-E"
+        ],
+        "rows": 2
+      }
+    },
+    {
+      "case": "037",
+      "run": "QA-037-1",
+      "elapsed": 1.444,
+      "utc": "2026-11-29T00:11:41.337282+00:00",
+      "revision": 1,
+      "observed": {
+        "OT-QA-A": "Pendiente de liberación",
+        "OT-QA-B": "Activo",
+        "vehicleStatus": "Fuera de servicio"
+      }
+    },
+    {
+      "case": "038",
+      "run": "QA-038-1",
+      "elapsed": 2.07,
+      "utc": "2026-11-29T00:11:43.411702+00:00",
+      "revision": 2,
+      "observed": {
+        "incompleteSignatureBlocked": true,
+        "register": "aud-mx133nfz-ni71",
+        "validActs": 1,
+        "authorizedBy": "Jefatura QA"
+      }
+    },
+    {
+      "case": "039",
+      "run": "QA-039-1",
+      "elapsed": 3.898,
+      "utc": "2026-11-29T00:11:47.314635+00:00",
+      "revision": 3,
+      "observed": {
+        "consumed": 3,
+        "returned": 2,
+        "remaining": 1,
+        "stock": 2,
+        "movements": 1,
+        "receipt": "sm-mx133oec-shbd",
+        "missingPartBlocked": true
+      }
+    },
+    {
+      "case": "036",
+      "run": "QA-036-2",
+      "elapsed": 0.334,
+      "utc": "2026-11-29T00:11:47.717573+00:00",
+      "revision": 0,
+      "observed": {
+        "OT": [
+          "OT-QA-B",
+          "OT-QA-E"
+        ],
+        "OC": [
+          "OC-QA-B",
+          "OC-QA-E"
+        ],
+        "rows": 2
+      }
+    },
+    {
+      "case": "037",
+      "run": "QA-037-2",
+      "elapsed": 1.227,
+      "utc": "2026-11-29T00:11:48.949428+00:00",
+      "revision": 1,
+      "observed": {
+        "OT-QA-A": "Pendiente de liberación",
+        "OT-QA-B": "Activo",
+        "vehicleStatus": "Fuera de servicio"
+      }
+    },
+    {
+      "case": "038",
+      "run": "QA-038-2",
+      "elapsed": 2.901,
+      "utc": "2026-11-29T00:11:51.854323+00:00",
+      "revision": 2,
+      "observed": {
+        "incompleteSignatureBlocked": true,
+        "register": "aud-mx133u6j-6ebp",
+        "validActs": 1,
+        "authorizedBy": "Jefatura QA"
+      }
+    },
+    {
+      "case": "039",
+      "run": "QA-039-2",
+      "elapsed": 2.325,
+      "utc": "2026-11-29T00:11:54.182836+00:00",
+      "revision": 3,
+      "observed": {
+        "consumed": 3,
+        "returned": 2,
+        "remaining": 1,
+        "stock": 2,
+        "movements": 1,
+        "receipt": "sm-mx133uv1-5xrp",
+        "missingPartBlocked": true
+      }
+    },
+    {
+      "case": "036",
+      "run": "QA-036-3",
+      "elapsed": 0.405,
+      "utc": "2026-11-29T00:11:54.690470+00:00",
+      "revision": 0,
+      "observed": {
+        "OT": [
+          "OT-QA-B",
+          "OT-QA-E"
+        ],
+        "OC": [
+          "OC-QA-B",
+          "OC-QA-E"
+        ],
+        "rows": 2
+      }
+    },
+    {
+      "case": "037",
+      "run": "QA-037-3",
+      "elapsed": 1.653,
+      "utc": "2026-11-29T00:11:56.348578+00:00",
+      "revision": 1,
+      "observed": {
+        "OT-QA-A": "Pendiente de liberación",
+        "OT-QA-B": "Activo",
+        "vehicleStatus": "Fuera de servicio"
+      }
+    },
+    {
+      "case": "038",
+      "run": "QA-038-3",
+      "elapsed": 2.295,
+      "utc": "2026-11-29T00:11:58.646723+00:00",
+      "revision": 2,
+      "observed": {
+        "incompleteSignatureBlocked": true,
+        "register": "aud-mx133zcn-05i5",
+        "validActs": 1,
+        "authorizedBy": "Jefatura QA"
+      }
+    },
+    {
+      "case": "039",
+      "run": "QA-039-3",
+      "elapsed": 3.894,
+      "utc": "2026-11-29T00:12:02.544877+00:00",
+      "revision": 3,
+      "observed": {
+        "consumed": 3,
+        "returned": 2,
+        "remaining": 1,
+        "stock": 2,
+        "movements": 1,
+        "receipt": "sm-mx13406g-bjir",
+        "missingPartBlocked": true
+      }
+    }
+  ]
+}

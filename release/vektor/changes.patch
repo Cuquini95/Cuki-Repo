@@ -1018,7 +1018,7 @@ index 54f9de5..14d1524 100644
 +          startedAt: occurrence.date,
 +          startTimestamp: observed.toISOString(),
 diff --git a/src/store/operationalActions.ts b/src/store/operationalActions.ts
-index 5a748af..34c769b 100644
+index 5a748af..3d847e8 100644
 --- a/src/store/operationalActions.ts
 +++ b/src/store/operationalActions.ts
 @@ -0,0 +1 @@
@@ -1033,6 +1033,16 @@ index 5a748af..34c769b 100644
 +    releaseWorkOrderId: targetWoId,
 +    releaseDowntimeIds: [...releasedIds],
 +    releaseVerification: verification,
+@@ -362,0 +367,7 @@ export function applyReturnPartFromWorkOrder(
++  if (!wo.inventoryDeducted) {
++    return { next: prev, result: { ok: false, error: 'Esta OT aún no ha descontado los repuestos del inventario.' } };
++  }
++  if (!prev.parts.some(part => part.id === line.partId)) {
++    return { next: prev, result: { ok: false, error: 'El repuesto no está en el catálogo. Concilia la línea de la OT antes de devolverla.' } };
++  }
++
+@@ -382 +392,0 @@ export function applyReturnPartFromWorkOrder(
+-    if (!wo.inventoryDeducted) return part;
 diff --git a/src/types/fleet.ts b/src/types/fleet.ts
 index 3e40fdb..2c703dc 100644
 --- a/src/types/fleet.ts
@@ -2069,14 +2079,40 @@ index 3fa7e5c..d35c3ad 100644
 @@ -1450,0 +1454 @@ export const WorkOrdersView: React.FC<WorkOrdersViewProps> = ({
 +          <TechnicianAgenda onOpen={onSelectWorkOrder}/>
 diff --git a/tests/operationalIntegrity.test.ts b/tests/operationalIntegrity.test.ts
-index dcb1b88..b3af0e3 100644
+index dcb1b88..fb07f5d 100644
 --- a/tests/operationalIntegrity.test.ts
 +++ b/tests/operationalIntegrity.test.ts
 @@ -0,0 +1 @@
 +import { scheduledDay } from './tmfRosterFixture';
+@@ -4 +5 @@ import { INITIAL_FLEET_STATE } from '../src/data/seedData';
+-import { applyCompleteWorkOrder, applyReceivePurchaseOrderItems, applyReleaseVehicleToService } from '../src/store/FleetContext';
++import { applyCompleteWorkOrder, applyReceivePurchaseOrderItems, applyReturnPartFromWorkOrder, applyReleaseVehicleToService } from '../src/store/FleetContext';
 @@ -69 +70 @@ test('daily valuation and export use the same accepted parts and signed, dated r
 -  const s=base();s.vehicles=[vehicle];
 +  const s=base();s.vehicles=[vehicle];s.tmfDailyRosters=[scheduledDay(day,vehicle.id)];
+@@ -128,0 +130,22 @@ test('una falla crítica inmoviliza el activo y respeta la baja administrativa',
++
++test('returning a work-order part requires its original stock issue and a current catalogue entry', () => {
++  const state = base();
++  const workOrder = order('QA-RETURN');
++  workOrder.partItems = [{ id: 'line', partId: 'part', quantity: 3, unitCost: 10 }];
++  state.workOrders = [workOrder];
++  state.stockMovements = [];
++  state.parts = [{ id: 'part', unitCost: 10, quantityOnHand: 0, warehouseStocks: { QA: 0 } } as unknown as Part];
++  const attempt = () => applyReturnPartFromWorkOrder(state, workOrder.id, 'line', 2, 'QA', 'Sobrante');
++
++  const unissued = attempt();
++  assert.equal(unissued.result.ok, false);
++  assert.strictEqual(unissued.next, state);
++
++  workOrder.inventoryDeducted = true;
++  state.parts = [];
++  const missing = attempt();
++  assert.equal(missing.result.ok, false);
++  assert.strictEqual(missing.next, state);
++  assert.equal(workOrder.partItems[0].returnedQty, undefined);
++  assert.deepEqual(state.stockMovements, []);
++});
 diff --git a/tests/shiftHandoff.test.ts b/tests/shiftHandoff.test.ts
 index 4a396b0..2075aa7 100644
 --- a/tests/shiftHandoff.test.ts
