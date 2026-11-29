@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+case "${1:-preview}" in
+  preview) read_only=1 ;;
+  production) read_only=0 ;;
+  *) echo "Uso: $0 [preview|production]" >&2; exit 2 ;;
+esac
 release_dir="$(cd "$(dirname "$0")" && pwd)"
 deploy_dir="$PWD"
 candidate_dir="$(mktemp -d)"
@@ -29,11 +34,17 @@ bun unit-check.ts
 rm fiscal-check.ts unit-check.ts
 npm run lint
 npm test
-VITE_VEKTOR_READ_ONLY=1 npm run build
+VITE_VEKTOR_READ_ONLY="$read_only" npm run build
+if [[ "$read_only" == 1 ]]; then
 node --input-type=module - <<'JS'
 import fs from 'node:fs';
 fs.writeFileSync('dist/inspection-offline.html', '<!doctype html><html lang="es"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/"><title>Vektor Flota</title><a href="/">Abrir la vista previa de consulta</a></html>');
 JS
+else
+  cmp public/inspection-offline.html dist/inspection-offline.html
+  cmp public/inspection-editor.js dist/inspection-editor.js
+  cmp public/inspection-offline-sw.js dist/inspection-offline-sw.js
+fi
 if [[ -e "$deploy_dir/dist" ]]; then
   mv "$deploy_dir/dist" "$candidate_dir/previous-dist"
 fi
